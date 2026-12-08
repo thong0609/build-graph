@@ -1,0 +1,97 @@
+# Quy tắc gán mỗi entity vào ĐÚNG 1 domain.
+# Các rule được xét từ trên xuống, rule đầu tiên khớp sẽ quyết định. Không rule nào khớp -> default.
+#
+# Điều kiện trong `when` / `unless` (các điều kiện trong cùng một khối là AND):
+#   tier:          giá trị attrs.tier (chuỗi hoặc danh sách)
+#   l1 / l2 / l3:  tên nhóm taxonomy cấp 1/2/3 (đã bỏ tiền tố "—"), chuỗi hoặc danh sách
+#   path_regex:    regex trên toàn bộ path
+#   name_regex:    regex trên canonical_name
+# Giá trị dạng danh sách = khớp một trong các giá trị.
+
+domains:
+  PEOPLE: "People & Lifestyle — cá nhân và thông tin liên quan đến con người"
+  ECONOMY: "Economy & Production — doanh nghiệp, kinh doanh, sản xuất"
+  SOCIETY: "Society & Events — sự kiện, chương trình, tổ chức & hoạt động xã hội"
+
+default: SOCIETY
+
+rules:
+  # --- PEOPLE ---------------------------------------------------------------
+  - name: person_tier_T1
+    note: "tier T1 là cá nhân; trừ nhóm Anh hùng tập thể (T1 ở đó là tập thể/địa phương)"
+    when: { tier: T1 }
+    unless: { l2: "Danh hiệu Anh hùng tập thể" }
+    domain: PEOPLE
+
+  - name: personal_honors
+    note: "Người được phong danh hiệu cá nhân (NSND, Nghệ nhân, Mẹ VNAH...)"
+    when: { l1: "Giải thưởng & danh hiệu tập thể", l2: "Danh hiệu vinh dự Nhà nước phong cá nhân" }
+    domain: PEOPLE
+
+  # --- ECONOMY: doanh nghiệp & cơ sở kinh doanh -------------------------------
+  - name: media_companies
+    when:
+      l1: "Truyền thông"
+      l2:
+        - "Công ty quảng cáo & truyền thông marketing"
+        - "Cơ sở in ấn & nhà in"
+        - "Hãng phim & công ty sản xuất phim, nội dung video"
+        - "Nhà mạng & ISP (nhà cung cấp dịch vụ viễn thông-internet)"
+        - "Nền tảng số & công ty công nghệ truyền thông (media-tech)"
+    domain: ECONOMY
+
+  - name: labor_export_companies
+    when:
+      l1: "Bảo hiểm xã hội & lao động – việc làm"
+      l2: "Doanh nghiệp dịch vụ việc làm & đưa lao động đi làm việc ở nước ngoài (XKLĐ)"
+    domain: ECONOMY
+
+  - name: private_education
+    note: "Nhất quán với branch E: giáo dục tư nhân thuộc Economy"
+    when:
+      l1: "Giáo dục"
+      l2:
+        - "Trung tâm ngoại ngữ, tin học & kỹ năng tư nhân"
+        - "Trường phổ thông liên cấp & dân lập tư thục"
+        - "Trường quốc tế & song ngữ tại Việt Nam"
+    domain: ECONOMY
+
+  - name: private_education_by_leaf
+    note: "Trường/trung tâm tư nhân nằm dưới nhóm placeholder 'L2 Giáo dục' -> xét theo lá taxonomy"
+    when:
+      l1: "Giáo dục"
+      path_regex: "(Trung tâm ngoại ngữ, tin học & kỹ năng tư nhân|Trường quốc tế & song ngữ tại Việt Nam|Trường phổ thông liên cấp & dân lập, tư thục)$"
+    domain: ECONOMY
+
+  - name: private_health
+    when:
+      l1: "Y tế"
+      l2: ["Nhà thuốc & chuỗi dược bán lẻ", "Phòng khám đa khoa & chuyên khoa"]
+    domain: ECONOMY
+
+  - name: commercial_entertainment
+    when:
+      l1: "Giải trí công cộng"
+      l2: ["Khu vui chơi & công viên giải trí", "Rạp chiếu phim"]
+    domain: ECONOMY
+
+  - name: commercial_sports_facilities
+    when:
+      l1: "Cơ sở thể thao"
+      l2: ["Sân golf", "Sân tập & phòng tập thể hình", "Trường đua & cơ sở thể thao mô tô"]
+    domain: ECONOMY
+
+  - name: private_research
+    when:
+      l1: "Viện nghiên cứu & thiết chế học thuật"
+      l2: "Viện & trung tâm nghiên cứu tư nhân, độc lập & quốc tế tại VN"
+    domain: ECONOMY
+
+  - name: commercial_venues
+    note: "Cơ sở kinh doanh nằm lẫn trong 'Giải trí công cộng'"
+    when: { l1: "Giải trí công cộng", name_regex: "^(Phòng trà|Công viên nước|Khu du lịch|Bar|Club|Karaoke)\\b" }
+    domain: ECONOMY
+
+  - name: traditional_markets
+    when: { l1: "Chợ truyền thống & chợ đặc sản" }
+    domain: ECONOMY

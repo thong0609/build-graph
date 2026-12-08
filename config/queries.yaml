@@ -1,0 +1,565 @@
+# Graph Query Scope — danh sách câu hỏi graph phải trả lời được (nguồn duy nhất).
+# Từ file này sinh ra docs/query_scope.md (stage `query_scope`). Bước 7 chạy lại đúng các câu Cypher ở đây để đánh giá.
+#
+# Mỗi câu hỏi:
+#   id, group, priority (must | should | could), question
+#   path:     chuỗi quan hệ, mỗi bước dạng  "Source -rel-> Target"  (Source/Target = NodeType hoặc NodeType:Subtype).
+#             "-rel*->" = lặp 1..n bước (vd. leo cây hành chính / cây tổ chức). Cạnh luôn viết theo CHIỀU LƯU (chiều chuẩn),
+#             kể cả khi câu hỏi duyệt ngược.
+#   params:   tên tham số -> {value: ví dụ thật, type: NodeType[:Subtype]}. Lint kiểm tra ví dụ có trong dữ liệu
+#             (trừ node type sinh ở bước 4 như Location, Category: chỉ ghi nhận).
+#   cypher:   câu truy vấn mẫu (quy ước bên dưới). Lint kiểm tra label, kiểu quan hệ, tham số khớp ontology & path.
+#   expect:   tên entity CÓ TRONG DỮ LIỆU phải xuất hiện trong kết quả (bước 7 tính đúng/sai). Lint kiểm tra tồn tại.
+#   expect_derived: tên node sẽ được tạo ở bước 4 (Location...), chưa kiểm tra được lúc này.
+#   depends_on: điều kiện ngoài ontology để trả lời được (danh mục hành chính, entity resolution...).
+#
+# Sửa/thêm câu hỏi: sửa file này rồi chạy  python run_pipeline.py --stages query_scope
+
+version: "0.1"
+
+cypher_conventions:
+  - "Label chính = node_type, label phụ = subtype: (e:Event:Festival), (o:Organization:SecurityForce)."
+  - "Kiểu quan hệ = tên trong ontology viết HOA: located_in -> LOCATED_IN. Chỉ lưu chiều chuẩn; duyệt ngược bằng mũi tên <-."
+  - "Thuộc tính node: id, name, aliases, subtype, is_series, year... Tham số tên khớp theo name. Trước khi chạy, ứng dụng quy giá trị người dùng nhập về tên chính (tra name hoặc aliases, có full-text index entity_names) vì gộp thực thể có thể đổi tên chính."
+  - "Cây hành chính: Commune -LOCATED_IN-> District -LOCATED_IN-> Province (địa giới cũ, valid_to = '2025-07-01'); Commune -LOCATED_IN-> Province (địa giới mới, valid_to IS NULL)."
+  - "Địa giới hiện hành: lọc all(r IN relationships(p) WHERE r.valid_to IS NULL). Bỏ lọc để lấy cả địa giới cũ."
+
+priorities:
+  must: "Bắt buộc trả lời được trong POC; quan hệ của nhóm này được ưu tiên bóc trước ở bước 4"
+  should: "Nên có; làm sau khi nhóm must đạt"
+  could: "Có thì tốt; phụ thuộc nguồn ngoài hoặc LLM"
+
+groups:
+  spatial: "Không gian – hành chính"
+  organization: "Tổ chức"
+  event: "Sự kiện"
+  history: "Lịch sử – quân sự"
+  disaster: "Thiên tai – sự cố – ứng phó"
+  award: "Giải thưởng – danh hiệu"
+  classification: "Phân loại"
+  complex: "Phức hợp (3+ bước, nhiều nhóm quan hệ)"
+
+queries:
+  # ------------------------------------------------------------------ spatial
+  - id: Q01
+    group: spatial
+    priority: must
+    question: "Tỉnh X có những cơ quan, tổ chức nào (kể cả cấp huyện, xã)?"
+    path:
+      - "Organization -located_in-> Location"
+      - "Location -located_in*-> Location:Province"
+    params:
+      province: { value: "Tỉnh Quảng Trị", type: "Location:Province" }
+    cypher: |
+      MATCH p = (o:Organization)-[:LOCATED_IN*1..3]->(prov:Location:Province {name: $province})
+      RETURN o.subtype AS loai, o.name AS to_chuc ORDER BY loai, to_chuc
+    expect: ["Công an tỉnh Quảng Trị", "Bảo hiểm xã hội tỉnh Quảng Trị", "Nhà tạm giữ Công an huyện Cam Lộ"]
+    depends_on: ["Danh mục đơn vị hành chính (L3) để dựng cây Xã–Huyện–Tỉnh"]
+
+  - id: Q02
+    group: spatial
+    priority: must
+    question: "Tỉnh X (trước 7/2025) nay đã sáp nhập vào tỉnh nào, và những cơ quan nào của tỉnh cũ nay thuộc tỉnh mới?"
+    path:
+      - "Location:Province -merged_into-> Location:Province"
+      - "Organization -located_in-> Location:Province"
+    params:
+      old_province: { value: "Tỉnh Quảng Bình", type: "Location:Province" }
+    cypher: |
+      MATCH (old:Location:Province {name: $old_province})-[m:MERGED_INTO]->(new:Location:Province)
+      OPTIONAL MATCH (o:Organization)-[:LOCATED_IN]->(old)
+      RETURN new.name AS tinh_moi, m.valid_from AS tu_ngay, collect(o.name) AS co_quan_tinh_cu
+    expect: ["Công an tỉnh Quảng Bình", "Cục Hải quan tỉnh Quảng Bình"]
+    expect_derived: ["Tỉnh Quảng Trị"]
+    depends_on: ["Danh mục sáp nhập tỉnh 2025 (L3)", "located_in có valid_from/valid_to"]
+
+  - id: Q03
+    group: spatial
+    priority: must
+    question: "Những sự kiện nào đã diễn ra ở tỉnh X (lọc theo năm Y)?"
+    path:
+      - "Event -held_in-> Location"
+      - "Location -located_in*-> Location:Province"
+    params:
+      province: { value: "Tỉnh Quảng Trị", type: "Location:Province" }
+      year: { value: 2025 }
+    cypher: |
+      MATCH (e:Event)-[:HELD_IN]->(l:Location)-[:LOCATED_IN*0..2]->(prov:Location:Province {name: $province})
+      WHERE $year IS NULL OR e.year = $year
+      RETURN e.subtype AS loai, e.name AS su_kien, e.year AS nam ORDER BY nam DESC
+    expect: ["Kỳ thi tuyển sinh lớp 10 THPT Quảng Trị năm 2025"]
+    depends_on: ["Bóc năm từ tên (L1) vào Event.year"]
+
+  - id: Q04
+    group: spatial
+    priority: must
+    question: "Tỉnh X có những thiết chế văn hóa – thể thao nào (thư viện, sân vận động, công viên, bảo tàng...)?"
+    path:
+      - "Facility -located_in-> Location"
+      - "Location -located_in*-> Location:Province"
+    params:
+      province: { value: "Tỉnh Hà Tĩnh", type: "Location:Province" }
+    cypher: |
+      MATCH (f:Facility)-[:LOCATED_IN*1..3]->(prov:Location:Province {name: $province})
+      RETURN f.subtype AS loai, f.name AS co_so ORDER BY loai, co_so
+    expect: ["Thư viện tỉnh Hà Tĩnh"]
+
+  # ------------------------------------------------------------- organization
+  - id: Q05
+    group: organization
+    priority: must
+    question: "Đơn vị A trực thuộc những cấp nào (lên đến cấp cao nhất), mỗi cấp đặt ở đâu?"
+    path:
+      - "Organization -part_of*-> Organization"
+      - "Organization -located_in-> Location"
+    params:
+      org: { value: "Nhà tạm giữ Công an huyện Cam Lộ", type: "Organization" }
+    cypher: |
+      MATCH (a:Organization {name: $org})-[:PART_OF*1..4]->(up:Organization)
+      OPTIONAL MATCH (up)-[:LOCATED_IN]->(l:Location)
+      RETURN up.name AS cap_tren, l.name AS dia_ban
+    expect: ["Công an tỉnh Quảng Trị"]
+    depends_on: ["Suy luận cấp trên–cấp dưới theo mẫu tên (L4), vd 'X huyện A' -> 'X tỉnh B'"]
+
+  - id: Q06
+    group: organization
+    priority: should
+    question: "Cơ quan X có những đơn vị trực thuộc (trực tiếp và gián tiếp) nào ở tỉnh Y?"
+    path:
+      - "Organization -part_of*-> Organization"
+      - "Organization -located_in-> Location"
+      - "Location -located_in*-> Location:Province"
+    params:
+      org: { value: "Bộ Công an", type: "Organization:GovernmentAgency" }
+      province: { value: "Tỉnh Quảng Trị", type: "Location:Province" }
+    cypher: |
+      MATCH (sub:Organization)-[:PART_OF*1..4]->(top:Organization {name: $org})
+      MATCH (sub)-[:LOCATED_IN*1..3]->(prov:Location:Province {name: $province})
+      RETURN DISTINCT sub.name AS don_vi
+    expect: ["Công an tỉnh Quảng Trị"]
+    depends_on: ["Entity resolution: 'Bộ Công an' / 'Bộ Công an Việt Nam' là một node"]
+
+  - id: Q07
+    group: organization
+    priority: should
+    question: "Cơ sở F do tổ chức nào quản lý, tổ chức đó trực thuộc cơ quan nào?"
+    path:
+      - "Facility -operated_by-> Organization"
+      - "Organization -part_of-> Organization"
+    params:
+      facility: { value: "Thư viện tỉnh Hà Tĩnh", type: "Facility:Library" }
+    cypher: |
+      MATCH (f:Facility {name: $facility})-[:OPERATED_BY]->(o:Organization)
+      OPTIONAL MATCH (o)-[:PART_OF]->(up:Organization)
+      RETURN o.name AS don_vi_quan_ly, up.name AS truc_thuoc
+
+  - id: Q08
+    group: organization
+    priority: could
+    question: "Những tổ chức nào đặt trụ sở / hoạt động tại cơ sở F?"
+    path:
+      - "Organization -based_at-> Facility"
+    params:
+      facility: { value: "Sân vận động Mỹ Đình (Khu liên hợp thể thao quốc gia)", type: "Facility:SportsFacility" }
+    cypher: |
+      MATCH (o:Organization)-[:BASED_AT]->(f:Facility {name: $facility})
+      RETURN o.name AS to_chuc
+    depends_on: ["Graph có 232 cạnh based_at (vd 8 tổ chức đặt tại Chùa Diệu Pháp) nhưng cơ sở ví dụ không có tổ chức nào nêu trong tên — tham số ví dụ chọn ở Bước 3, giữ nguyên để không thổi phồng kết quả"]
+
+  - id: Q09
+    group: organization
+    priority: could
+    question: "Tổ chức X đã được tổ chức lại / đổi tên thành những tổ chức nào (chuỗi kế thừa)?"
+    path:
+      - "Organization -succeeded_by*-> Organization"
+    params:
+      org: { value: "Bảo tàng Quân đoàn 3 (cũ)", type: "Organization" }
+    cypher: |
+      MATCH p = (a:Organization {name: $org})-[:SUCCEEDED_BY*1..5]->(b)
+      RETURN [n IN nodes(p) | n.name] AS chuoi_ke_thua
+    depends_on: ["succeeded_by: dữ liệu chỉ có tên, không có thông tin tổ chức lại / đổi tên -> cần nguồn ngoài (Wikidata P1366, văn bản sáp nhập)"]
+
+  - id: Q10
+    group: organization
+    priority: should
+    question: "Liên hiệp/Mặt trận X có những tổ chức thành viên nào?"
+    path:
+      - "Organization -member_of-> Organization"
+    params:
+      org: { value: "Liên hiệp các Hội KH&KT Việt Nam VUSTA", type: "Organization:SocialOrganization" }
+    cypher: |
+      MATCH (m:Organization)-[:MEMBER_OF]->(u:Organization {name: $org})
+      RETURN m.name AS thanh_vien ORDER BY thanh_vien
+    expect: ["Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Bắc Ninh"]
+    depends_on: ["Entity resolution tên viết tắt (KH&KT, VUSTA)"]
+
+  # -------------------------------------------------------------------- event
+  - id: Q11
+    group: event
+    priority: must
+    question: "Chuỗi sự kiện S đã tổ chức những kỳ nào, vào năm nào?"
+    path:
+      - "Event -edition_of-> Event"
+    params:
+      series: { value: "Hoa hậu Việt Nam", type: "Event:BeautyContest" }
+    cypher: |
+      MATCH (e:Event)-[r:EDITION_OF]->(s:Event {name: $series, is_series: true})
+      RETURN e.name AS ky, coalesce(r.year, e.year) AS nam, r.edition_number AS so_ky ORDER BY nam
+    expect: ["Hoa hậu Việt Nam 2002", "Hoa hậu Việt Nam 2022", "Hoa hậu Việt Nam 2024"]
+
+  - id: Q12
+    group: event
+    priority: must
+    question: "Các kỳ của chuỗi sự kiện S được tổ chức ở những địa phương nào?"
+    path:
+      - "Event -edition_of-> Event"
+      - "Event -held_in-> Location"
+    params:
+      series: { value: "Liên hoan Phim Việt Nam LHPVN", type: "Event:CulturalEvent" }
+    cypher: |
+      MATCH (e:Event)-[:EDITION_OF]->(s:Event {name: $series})
+      OPTIONAL MATCH (e)-[:HELD_IN]->(l:Location)
+      RETURN e.name AS ky, e.year AS nam, l.name AS dia_diem ORDER BY nam
+    expect: ["Liên hoan phim Việt Nam lần thứ XIV (Buôn Ma Thuột 2004)", "Liên hoan phim Việt Nam lần thứ XVIII (Quảng Ninh 2013)"]
+    depends_on: ["Entity resolution: chọn/tạo node chuỗi chuẩn 'Liên hoan phim Việt Nam'"]
+
+  - id: Q13
+    group: event
+    priority: should
+    question: "Sự kiện E do đơn vị nào tổ chức, đơn vị đó trực thuộc cơ quan nào?"
+    path:
+      - "Event -organized_by-> Organization"
+      - "Organization -part_of-> Organization"
+    params:
+      event: { value: "Đại hội Thể thao Công an Nhân dân lần thứ VIII", type: "Event:SportsEvent" }
+    cypher: |
+      MATCH (e:Event {name: $event})-[:ORGANIZED_BY]->(o:Organization)
+      OPTIONAL MATCH (o)-[:PART_OF]->(up:Organization)
+      RETURN o.name AS don_vi_to_chuc, up.name AS truc_thuoc
+    depends_on: ["organized_by phần lớn cần tri thức ngoài (L3 Wikidata / L5)"]
+
+  - id: Q14
+    group: event
+    priority: must
+    question: "Những sự kiện thể thao nào được tổ chức tại các cơ sở thể thao của tỉnh X?"
+    path:
+      - "Event:SportsEvent -held_in-> Facility:SportsFacility"
+      - "Facility:SportsFacility -located_in*-> Location:Province"
+    params:
+      province: { value: "Thành phố Hà Nội", type: "Location:Province" }
+    cypher: |
+      MATCH (e:Event:SportsEvent)-[:HELD_IN]->(f:Facility:SportsFacility)-[:LOCATED_IN*1..3]->(prov:Location:Province {name: $province})
+      RETURN f.name AS co_so, collect(e.name) AS su_kien
+    depends_on: ["Chỉ 2/26k sự kiện thể thao nêu tên sân trong tên -> cần nguồn ngoài (lịch thi đấu, mô tả sự kiện)"]
+
+  - id: Q15
+    group: event
+    priority: should
+    question: "Sự kiện lớn E gồm những sự kiện / nội dung con nào?"
+    path:
+      - "Event -sub_event_of-> Event"
+    params:
+      event: { value: "SEA Games 31 (Việt Nam đăng cai 2021/2022)", type: "Event:SportsEvent" }
+    cypher: |
+      MATCH (sub:Event)-[:SUB_EVENT_OF*1..2]->(e:Event {name: $event})
+      RETURN sub.subtype AS loai, sub.name AS su_kien_con
+    expect: ["Esports SEA Games 31 (Việt Nam đăng cai)", "Môn Bóng đá nữ SEA Games 31 (Việt Nam 2021)"]
+
+  - id: Q16
+    group: event
+    priority: should
+    question: "Chương trình truyền hình T phát trên đài nào, đài đó trực thuộc cơ quan nào?"
+    path:
+      - "Event:TVProgram -broadcast_by-> Organization:MediaOrganization"
+      - "Organization:MediaOrganization -part_of-> Organization"
+    params:
+      program: { value: "Ai Là Triệu Phú", type: "Event:TVProgram" }
+    cypher: |
+      MATCH (t:Event:TVProgram {name: $program})-[:BROADCAST_BY]->(m:Organization:MediaOrganization)
+      OPTIONAL MATCH (m)-[:PART_OF]->(up:Organization)
+      RETURN m.name AS dai, up.name AS truc_thuoc
+    expect: ["Đài Truyền hình Việt Nam (VTV)"]
+    depends_on: ["Bóc tên kênh trong tên chương trình (VTV3...) + bảng kênh -> đài (L2/L3)"]
+
+  - id: Q17
+    group: event
+    priority: should
+    question: "Ở tỉnh X đã có những lễ khánh thành / khởi công công trình nào?"
+    path:
+      - "Event:Ceremony -inaugurates-> Facility"
+      - "Facility -located_in*-> Location:Province"
+    params:
+      province: { value: "Thành phố Hà Nội", type: "Location:Province" }
+    cypher: |
+      MATCH (c:Event:Ceremony)-[i:INAUGURATES]->(w)-[:LOCATED_IN*1..3]->(prov:Location:Province {name: $province})
+      WHERE w:Facility OR w:Project
+      RETURN c.name AS le, i.stage AS giai_doan, w.name AS cong_trinh, c.year AS nam
+    expect: ["Lễ khánh thành Bảo tàng Hà Nội"]
+
+  - id: Q18
+    group: event
+    priority: could
+    question: "Những sự kiện nào kỷ niệm / tưởng niệm sự kiện lịch sử P?"
+    path:
+      - "Event -commemorates-> Event"
+    params:
+      target: { value: "Chiến dịch Điện Biên Phủ", type: "Event:MilitaryCampaign" }
+    cypher: |
+      MATCH (e:Event)-[:COMMEMORATES]->(p:Event {name: $target})
+      RETURN e.name AS su_kien, e.year AS nam ORDER BY nam
+    expect: ["Lễ kỷ niệm Ngày Chiến thắng Điện Biên Phủ (7/5)"]
+
+  # ------------------------------------------------------------------ history
+  - id: Q19
+    group: history
+    priority: must
+    question: "Chiến dịch C gồm những trận đánh nào, diễn ra ở đâu?"
+    path:
+      - "Event:Battle -sub_event_of-> Event:MilitaryCampaign"
+      - "Event:Battle -held_in-> Location"
+    params:
+      campaign: { value: "Chiến dịch Điện Biên Phủ", type: "Event:MilitaryCampaign" }
+    cypher: |
+      MATCH (b:Event:Battle)-[:SUB_EVENT_OF]->(c:Event:MilitaryCampaign {name: $campaign})
+      OPTIONAL MATCH (b)-[:HELD_IN]->(l:Location)
+      RETURN b.name AS tran_danh, l.name AS dia_diem
+    expect: ["Trận Him Lam (mở màn Điện Biên Phủ)", "Trận đồi A1 (Điện Biên Phủ)"]
+    depends_on: ["Entity resolution: 'Chiến dịch Điện Biên Phủ' / '... 1954' là một node", "Gold set: sub_event_of chỉ 7% suy được từ tên -> cần L3 (Wikidata) hoặc L4"]
+
+  - id: Q20
+    group: history
+    priority: should
+    question: "Chiến dịch / trận đánh C thuộc cuộc chiến tranh nào?"
+    path:
+      - "Event -sub_event_of*-> Event:War"
+    params:
+      event: { value: "Chiến dịch Hồ Chí Minh", type: "Event:MilitaryCampaign" }
+    cypher: |
+      MATCH (c:Event {name: $event})-[:SUB_EVENT_OF*1..3]->(w:Event:War)
+      RETURN w.name AS chien_tranh
+    expect: ["Kháng chiến chống Mỹ cứu nước (1954-1975)"]
+    depends_on: ["Gắn chiến dịch vào chiến tranh theo khoảng năm (L4) hoặc Wikidata P361 (L3)"]
+
+  # ----------------------------------------------------------------- disaster
+  - id: Q21
+    group: disaster
+    priority: must
+    question: "Những thiên tai / sự cố nào đã ảnh hưởng tới tỉnh X?"
+    path:
+      - "Event:Disaster -affected-> Location"
+      - "Location -located_in*-> Location:Province"
+    params:
+      province: { value: "Tỉnh Quảng Trị", type: "Location:Province" }
+    cypher: |
+      MATCH (d:Event:Disaster)-[:AFFECTED]->(l:Location)-[:LOCATED_IN*0..2]->(prov:Location:Province {name: $province})
+      RETURN DISTINCT d.name AS su_kien, d.year AS nam ORDER BY nam DESC
+    expect: ["Trận lũ lụt Quảng Trị năm 2023"]
+
+  - id: Q22
+    group: disaster
+    priority: must
+    question: "Những chiến dịch cứu trợ nào ứng phó thảm họa D, và thảm họa đó ảnh hưởng những địa phương nào?"
+    path:
+      - "Event:Campaign -responds_to-> Event:Disaster"
+      - "Event:Disaster -affected-> Location"
+    params:
+      disaster: { value: "Bão Yagi 2024", type: "Event:Disaster" }
+    cypher: |
+      MATCH (d:Event:Disaster {name: $disaster})
+      OPTIONAL MATCH (c:Event:Campaign)-[:RESPONDS_TO]->(d)
+      OPTIONAL MATCH (d)-[:AFFECTED]->(l:Location)
+      RETURN collect(DISTINCT c.name) AS chien_dich, collect(DISTINCT l.name) AS dia_phuong
+    expect: ["Chiến dịch cứu hộ Làng Nủ (Lào Cai, bão Yagi 2024)"]
+    depends_on: ["Entity resolution: 7 node 'Bão Yagi ...' phải gộp thành một"]
+
+  - id: Q23
+    group: disaster
+    priority: could
+    question: "Sự cố D do tổ chức / doanh nghiệp nào gây ra, và đã có những cuộc biểu tình nào phản đối?"
+    path:
+      - "Event:Disaster -caused_by-> Company"
+      - "Event:Protest -responds_to-> Event:Disaster"
+    params:
+      disaster: { value: "Sự cố môi trường biển Formosa Hà Tĩnh (cá chết miền Trung, 2016)", type: "Event:Disaster" }
+    cypher: |
+      MATCH (d:Event:Disaster {name: $disaster})
+      OPTIONAL MATCH (d)-[:CAUSED_BY]->(x)
+      OPTIONAL MATCH (p:Event:Protest)-[:RESPONDS_TO]->(d)
+      RETURN collect(DISTINCT x.name) AS nguyen_nhan, collect(DISTINCT p.name) AS bieu_tinh
+    expect: ["Biểu tình phản đối Formosa 2016"]
+    expect_derived: ["Formosa Hà Tĩnh"]
+
+  # -------------------------------------------------------------------- award
+  - id: Q24
+    group: award
+    priority: must
+    question: "Những địa phương / đơn vị nào ở tỉnh X được phong danh hiệu Anh hùng LLVTND?"
+    path:
+      - "Location -received_award-> Award:StateHonor"
+      - "Location -located_in*-> Location:Province"
+    params:
+      province: { value: "Tỉnh Quảng Trị", type: "Location:Province" }
+      award: { value: "Danh hiệu Anh hùng Lực lượng vũ trang nhân dân", type: "Award:StateHonor" }
+    cypher: |
+      MATCH (x)-[:RECEIVED_AWARD]->(a:Award {name: $award})
+      WHERE (x:Location OR x:Organization)
+        AND EXISTS { (x)-[:LOCATED_IN*0..3]->(:Location:Province {name: $province}) }
+      RETURN labels(x) AS loai, x.name AS don_vi ORDER BY don_vi
+    expect: ["Công an tỉnh Quảng Trị"]
+    expect_derived: ["Huyện Vĩnh Linh", "Xã Vĩnh Ô"]
+    depends_on: ["Tách entity 'X Anh hùng LLVTND' (reification, bước 4)"]
+
+  - id: Q25
+    group: award
+    priority: should
+    question: "Giải thưởng G được trao tại sự kiện nào, do cơ quan nào trao tặng?"
+    path:
+      - "Event -presents_award-> Award"
+      - "Award -conferred_by-> Organization"
+    params:
+      award: { value: "Giải Báo chí Quốc gia", type: "Award:Prize" }
+    cypher: |
+      MATCH (a:Award {name: $award})
+      OPTIONAL MATCH (e:Event)-[:PRESENTS_AWARD]->(a)
+      OPTIONAL MATCH (a)-[:CONFERRED_BY]->(o)
+      RETURN collect(DISTINCT e.name) AS le_trao, collect(DISTINCT o.name) AS co_quan_trao
+
+  - id: Q26
+    group: award
+    priority: could
+    question: "Giải thưởng / cuộc thi G dành cho phạm vi địa phương nào?"
+    path:
+      - "Award -applies_to-> Location"
+    params:
+      award: { value: "Giải Báo chí tỉnh An Giang (Nguyễn Quang Diêu)", type: "Award:Prize" }
+    cypher: |
+      MATCH (a:Award {name: $award})-[:APPLIES_TO]->(l:Location)
+      RETURN l.name AS pham_vi
+    expect_derived: ["Tỉnh An Giang"]
+
+  # ----------------------------------------------------------- classification
+  - id: Q27
+    group: classification
+    priority: must
+    question: "Nhóm phân loại C (kể cả các nhóm con) gồm những entity nào?"
+    path:
+      - "Event -instance_of-> Category"
+      - "Category -subcategory_of*-> Category"
+    params:
+      category: { value: "Lễ hội & nghi lễ", type: "Category" }
+    cypher: |
+      MATCH (e)-[:INSTANCE_OF]->(:Category)-[:SUBCATEGORY_OF*0..4]->(c:Category {name: $category})
+      RETURN DISTINCT e.name AS entity
+    expect: ["Lễ hội Lim (Hội Lim)"]
+
+  - id: Q28
+    group: classification
+    priority: should
+    question: "Thống kê số sự kiện theo loại ở từng tỉnh."
+    path:
+      - "Event -held_in-> Location"
+      - "Location -located_in*-> Location:Province"
+    params: {}
+    cypher: |
+      MATCH (e:Event)-[:HELD_IN]->(:Location)-[:LOCATED_IN*0..2]->(prov:Location:Province)
+      RETURN prov.name AS tinh, e.subtype AS loai, count(DISTINCT e) AS so_su_kien
+      ORDER BY tinh, so_su_kien DESC
+
+  # ------------------------------------------------------------------ complex
+  - id: Q29
+    group: complex
+    priority: should
+    question: "Những sự kiện nào do cơ quan X hoặc các đơn vị trực thuộc X tổ chức?"
+    path:
+      - "Event -organized_by-> Organization"
+      - "Organization -part_of*-> Organization"
+    params:
+      org: { value: "Bộ Văn hóa, Thể thao và Du lịch", type: "Organization:GovernmentAgency" }
+    cypher: |
+      MATCH (e:Event)-[:ORGANIZED_BY]->(o:Organization)-[:PART_OF*0..3]->(top:Organization {name: $org})
+      RETURN o.name AS don_vi, collect(e.name) AS su_kien
+    depends_on: ["Mẫu truy vấn có kết quả trên graph (vd Chính phủ: 134 sự kiện, Quốc hội: 101) nhưng Bộ VHTTDL không có sự kiện organized_by nào suy được từ tên — tham số ví dụ giữ nguyên"]
+
+  - id: Q30
+    group: complex
+    priority: should
+    question: "Các tổ chức của tỉnh cũ X đã tổ chức những sự kiện nào, và tỉnh cũ nay thuộc tỉnh mới nào?"
+    path:
+      - "Event -organized_by-> Organization"
+      - "Organization -located_in-> Location:Province"
+      - "Location:Province -merged_into-> Location:Province"
+    params:
+      old_province: { value: "Tỉnh Quảng Bình", type: "Location:Province" }
+    cypher: |
+      MATCH (e:Event)-[:ORGANIZED_BY]->(o:Organization)-[:LOCATED_IN]->(old:Location:Province {name: $old_province})
+      OPTIONAL MATCH (old)-[:MERGED_INTO]->(new:Location:Province)
+      RETURN new.name AS tinh_moi, o.name AS to_chuc, collect(e.name) AS su_kien
+
+  - id: Q31
+    group: complex
+    priority: could
+    question: "Những sự kiện nào diễn ra tại các cơ sở do đơn vị thuộc cơ quan X quản lý?"
+    path:
+      - "Event -held_in-> Facility"
+      - "Facility -operated_by-> Organization"
+      - "Organization -part_of*-> Organization"
+    params:
+      org: { value: "Bộ Văn hóa, Thể thao và Du lịch", type: "Organization:GovernmentAgency" }
+    cypher: |
+      MATCH (e:Event)-[:HELD_IN]->(f:Facility)-[:OPERATED_BY]->(o:Organization)-[:PART_OF*0..3]->(top:Organization {name: $org})
+      RETURN f.name AS co_so, o.name AS don_vi_quan_ly, collect(e.name) AS su_kien
+    depends_on: ["Graph chưa có đường đi Event -held_in-> Facility -operated_by-> Organization (operated_by mới có 69 cạnh, chủ yếu thư viện/bảo tàng tỉnh) -> cần nguồn ngoài"]
+
+# Câu hỏi graph KHÔNG trả lời được trong phạm vi POC (và lý do)
+out_of_scope:
+  - question: "Ai tham dự / ai đoạt giải / ai là người tổ chức (cá nhân) của sự kiện E?"
+    reason: "Dữ liệu cá nhân thuộc domain People & Lifestyle; trong domain này Person chỉ là node tham chiếu."
+    would_need: "Ghép graph liên domain (participates_in, works_for đã khai báo trong ontology)."
+  - question: "Doanh nghiệp nào tài trợ / vận hành sự kiện, doanh thu bao nhiêu?"
+    reason: "Doanh nghiệp thuộc domain Economy & Production; Company chỉ là node tham chiếu."
+    would_need: "Ghép graph liên domain (sponsors, operated_by -> Company)."
+  - question: "Sự kiện E có bao nhiêu người tham dự, kinh phí bao nhiêu?"
+    reason: "Không có trường số liệu định lượng trong dữ liệu gốc."
+    would_need: "Nguồn ngoài (báo chí, thống kê)."
+  - question: "Nội dung, diễn biến chi tiết của sự kiện E là gì?"
+    reason: "description trống hoặc rất ngắn với đa số entity; KG lưu quan hệ, không lưu văn bản."
+    would_need: "Kết hợp truy hồi văn bản (GraphRAG)."
+  - question: "Sự kiện E diễn ra chính xác ngày nào?"
+    reason: "Phần lớn entity chỉ có năm (bóc từ tên), không có ngày."
+    would_need: "Nguồn ngoài (Wikidata P585/P580) cho sự kiện lớn."
+  - question: "Sự kiện nào sắp diễn ra / đang diễn ra?"
+    reason: "Dữ liệu là ảnh chụp tĩnh, không có lịch."
+    would_need: "Nguồn lịch sự kiện cập nhật định kỳ."
+  - question: "Vì sao sự kiện A dẫn tới sự kiện B (quan hệ nhân quả ngầm)?"
+    reason: "Chỉ có caused_by / responds_to cho cặp nêu rõ trong tên hoặc nguồn; không suy luận nhân quả tự do."
+    would_need: "Trích xuất từ văn bản (LLM) — ngoài phạm vi hạn chế LLM."
+  - question: "Đánh giá, xếp hạng: lễ hội nào lớn nhất / nổi tiếng nhất?"
+    reason: "Không có thuộc tính quy mô, lượt quan tâm."
+    would_need: "Chỉ số ngoài (lượt khách, số bài báo...)."
+
+# Kế hoạch nguồn cho các quan hệ có câu hỏi cần (đầu vào cho bước 4).
+# Lớp: L0 taxonomy | L1 luật trên tên | L2 trường có sẵn | L3 nguồn ngoài | L4 suy luận luật | L5 LLM (phần còn thiếu)
+relationship_plan:
+  instance_of:    { layers: [L0], note: "Mọi node -> Category lá của path taxonomy" }
+  subcategory_of: { layers: [L0], note: "Cây Category từ path" }
+  located_in:     { layers: [L1, L3, L4], note: "Bóc tên địa danh trong tên/ngoặc (L1), khớp danh mục ĐVHC cũ+mới (L3), cây Xã–Huyện–Tỉnh (L3)" }
+  merged_into:    { layers: [L3], note: "Danh mục sáp nhập tỉnh/xã 2025" }
+  held_in:        { layers: [L1, L5], note: "Địa danh / tên cơ sở trong tên sự kiện; còn thiếu -> L5" }
+  affected:       { layers: [L1], note: "Địa danh trong tên thiên tai, sự cố, trận đánh" }
+  part_of:        { layers: [L1, L4], note: "Mẫu tên đơn vị con ('Khoa X - Bệnh viện Y', 'Nhà tạm giữ Công an huyện A'), suy cấp trên theo địa bàn (L4)" }
+  edition_of:     { layers: [L1], note: "Tên kỳ = tên chuỗi + năm/lần thứ/mùa -> khớp node is_series" }
+  sub_event_of:   { layers: [L1, L3, L4], note: "Tên sự kiện con chứa tên sự kiện lớn (vd 'Trận Him Lam (mở màn Điện Biên Phủ)'); Wikidata P361 cho trận đánh/chiến dịch; gắn chiến dịch vào chiến tranh theo khoảng năm (L4)" }
+  received_award: { layers: [L1], note: "Reification các entity 'X Anh hùng ...'" }
+  organized_by:   { layers: [L1, L3, L5], note: "Tên đơn vị trong tên sự kiện; sự kiện lớn: Wikidata P664; còn lại L5" }
+  broadcast_by:   { layers: [L1, L2], note: "Tên kênh trong tên chương trình + bảng kênh -> đài" }
+  inaugurates:    { layers: [L1], note: "'Lễ khánh thành/khởi công/thông xe X' -> X" }
+  commemorates:   { layers: [L1], note: "'Lễ kỷ niệm/giỗ/tưởng niệm X' -> X" }
+  responds_to:    { layers: [L1], note: "'Chiến dịch cứu trợ ... bão X' -> X" }
+  caused_by:      { layers: [L1, L3], note: "Ít; tên doanh nghiệp trong tên sự cố" }
+  presents_award: { layers: [L1], note: "'Lễ trao giải X' -> Award X" }
+  conferred_by:   { layers: [L3, L5], note: "Tri thức ngoài (văn bản quy định giải)" }
+  applies_to:     { layers: [L1], note: "Địa danh trong tên giải/cuộc thi cấp tỉnh" }
+  operated_by:    { layers: [L1, L5], note: "Ít tín hiệu trong tên" }
+  based_at:       { layers: [L1], note: "Tổ chức có tên cơ sở trong ngoặc" }
+  member_of:      { layers: [L4], note: "Liên hiệp hội tỉnh -> Liên hiệp hội TW theo mẫu tên" }
+  succeeded_by:   { layers: [L1, L3], note: "Dấu '(cũ)', 'nay là' trong tên/mô tả" }

@@ -1,0 +1,31 @@
+# Cấu hình stage evaluate (Bước 7: Demo & Evaluation Report). Chạy: python run_pipeline.py --stages evaluate
+# Cần Neo4j đã ingest (stage ingest). Mọi số liệu trong báo cáo được tính lại mỗi lần chạy -> thêm dữ liệu chỉ cần chạy lại.
+
+report: docs/evaluation_report.md          # báo cáo Markdown
+results: data/08_eval/evaluation.json      # số liệu máy đọc được (để so sánh giữa các lần chạy)
+
+graph_dir: data/06_validated               # graph đã qua validate (đúng bằng dữ liệu trong Neo4j)
+
+# Quan hệ cấu trúc (phân loại) — không tính vào độ phủ / bậc / liên thông
+structural_types: [instance_of, subcategory_of]
+
+# Bộ gold. holdout gán nhãn mù, không dùng để chỉnh luật.
+gold_sets:
+  - { name: gold,    file: docs/gold/gold_sample.csv,    report: docs/gold/relation_eval.md }
+  - { name: holdout, file: docs/gold/holdout_sample.csv, report: docs/gold/holdout_relation_eval.md }
+
+# Mẫu cạnh do validate sinh, đã gán nhãn cột `correct` (1/0)
+review_dir: docs/review
+review_layers: [L0, L1, L2, L3, L4]
+
+# Mẫu cặp gộp thực thể (entity resolution) để chấm precision ER. Nhãn cũ giữ lại theo (canonical_id, merged_id).
+er_review:
+  file: docs/review/er_sample.csv
+  size: 60
+  seed: 11
+
+# Demo: câu hỏi nhiều bước được in kết quả mẫu. Để trống -> tự chọn mọi câu >= 2 bước có kết quả.
+demo:
+  queries: []
+  min_hops: 2
+  max_rows: 6

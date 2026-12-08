@@ -1,0 +1,227 @@
+# Ánh xạ entity -> node type / subtype (định nghĩa trong config/ontology.yaml).
+# Rule xét từ trên xuống, rule đầu tiên khớp quyết định. Điều kiện giống domain_rules.yaml
+# (tier, l1, l2, l3, path_regex, name_regex). Không rule nào khớp -> "unmapped" (báo cáo để bổ sung rule).
+#
+# Các trường của rule:
+#   node_type / subtype : kết quả gán
+#   exclude: true       : loại khỏi graph (ghi ra excluded.jsonl), node_type phải nằm trong ontology.excluded
+#   reify: <tên>        : entity mô tả quan hệ, sẽ được tách ở bước 4 theo ontology.reification.<tên>
+#
+# refinements: chạy SAU khi gán node_type, MỌI refinement khớp đều áp dụng (theo thứ tự).
+#   Điều kiện thêm: node_type, subtype (giá trị đã gán), name_not_regex.
+#   Hành động: set: {thuộc tính: giá trị} (thuộc tính phải có trong ontology), hoặc đổi node_type/subtype.
+
+# Năm / số kỳ / mùa / khóa / ngày tháng trong tên -> là một kỳ cụ thể, không phải chuỗi
+_edition_marker: &EDITION "(\\b1\\d{3}\\b|\\b20\\d{2}\\b|[Ll]ần thứ|\\b[Ll]ần\\s+[IVXLC]+\\b|\\b[Kk]ỳ\\s*\\d|\\b[Kk]hóa\\s*[IVXLC\\d]+|\\b[Mm]ùa\\s*\\d|[Ss]eason\\s*\\d|\\d{1,2}/\\d{1,2}|\\b[Nn]ăm\\s+(thứ\\s*)?\\d+|\\b[Ll]ần\\s*\\d+)"
+
+refinements:
+  - name: series_recurring_subtypes
+    note: "Lễ hội, gameshow, kỳ thi, cuộc thi nhan sắc không ghi kỳ/năm -> là chuỗi lặp lại"
+    when: { node_type: Event, subtype: [Festival, TVProgram, Exam, BeautyContest], name_not_regex: *EDITION }
+    set: { is_series: true }
+
+  - name: series_recurring_keywords
+    note: "Tên mở đầu bằng loại sự kiện định kỳ và không ghi kỳ/năm -> là chuỗi"
+    when:
+      node_type: Event
+      subtype: [Conference, Exhibition, CulturalEvent, SportsEvent, Competition, CommercialEvent, PoliticalEvent, Campaign, Ceremony]
+      name_regex: "(?i)^(Hội nghị|Hội thảo|Diễn đàn|Hội chợ|Hội sách|Hội thi|Liên hoan|Giải|Cuộc thi|Đại hội|Ngày hội|Tuần lễ|Festival|Lễ trao giải|Sàn giao dịch|Kỳ thi|Triển lãm Quốc tế)|\\b(Show|Summit|Expo|Awards|Forum|Fair|Festival|League|Cup|Open|Sale)\\b"
+      name_not_regex: *EDITION
+    set: { is_series: true }
+
+rules:
+  # ---------------------------------------------------------------- loại / tách
+  - name: non_entity_scene
+    when: { tier: Tskip }
+    node_type: NonEntity
+    exclude: true
+
+  - name: collective_hero_awards
+    when: { l1: "Giải thưởng & danh hiệu tập thể", l2: "Danh hiệu Anh hùng tập thể" }
+    reify: award_conferral
+
+  # ---------------------------------------------------------------- Award
+  - name: beauty_contests_under_awards
+    when: { l1: "Giải thưởng & danh hiệu tập thể", l2: "Hoa hậu & cuộc thi sắc đẹp" }
+    node_type: Event
+    subtype: BeautyContest
+
+  - name: competitions_under_awards
+    when: { l1: "Giải thưởng & danh hiệu tập thể", name_regex: "^Cuộc thi\\s" }
+    node_type: Event
+    subtype: Competition
+
+  - name: award_ceremonies_under_awards
+    note: "Lễ trao giải là sự kiện (Event -presents_award-> Award), không phải giải thưởng"
+    when: { l1: "Giải thưởng & danh hiệu tập thể", name_regex: "(?i)^Lễ (trao|công bố|vinh danh)" }
+    node_type: Event
+    subtype: Ceremony
+
+  - name: state_honors
+    when: { l1: "Giải thưởng & danh hiệu tập thể", l2: "Danh hiệu nhà nước phong tặng cá nhân" }
+    node_type: Award
+    subtype: StateHonor
+
+  - name: prizes
+    when: { l1: "Giải thưởng & danh hiệu tập thể" }
+    node_type: Award
+    subtype: Prize
+
+  # ---------------------------------------------------------------- Organization
+  - name: security_forces
+    when:
+      l1: "Công quyền & an ninh"
+      l2: ["Công an & cảnh sát", "Quân đội nhân dân", "Bộ đội Biên phòng & Cảnh sát biển", "Cảnh sát PCCC & cứu hộ cứu nạn"]
+    node_type: Organization
+    subtype: SecurityForce
+
+  - name: public_service_units
+    when: { l1: "Công quyền & an ninh", l2: "Đơn vị sự nghiệp công lập trực thuộc" }
+    node_type: Organization
+    subtype: PublicServiceUnit
+
+  - name: government_agencies
+    when: { l1: "Công quyền & an ninh" }
+    node_type: Organization
+    subtype: GovernmentAgency
+
+  - name: historic_prisons
+    when: { l1: "Trại giam, cơ sở giam giữ & thi hành án", l2: "Nhà tù lịch sử & di tích nhà giam" }
+    node_type: Facility
+    subtype: HistoricSite
+
+  - name: detention_and_enforcement
+    when: { l1: ["Trại giam, cơ sở giam giữ & thi hành án", "Bảo hiểm xã hội & lao động – việc làm"] }
+    node_type: Organization
+    subtype: GovernmentAgency
+
+  - name: international_orgs
+    when: { l1: "Cơ sở ngoại giao & tổ chức quốc tế tại VN" }
+    node_type: Organization
+    subtype: InternationalOrganization
+
+  - name: healthcare
+    when: { l1: "Y tế" }
+    node_type: Organization
+    subtype: HealthcareOrganization
+
+  - name: education
+    when: { l1: "Giáo dục" }
+    node_type: Organization
+    subtype: EducationalOrganization
+
+  - name: research
+    when: { l1: "Viện nghiên cứu & thiết chế học thuật" }
+    node_type: Organization
+    subtype: ResearchOrganization
+
+  - name: ingo_under_social_orgs
+    note: "Taxonomy gốc có lá INGO nằm trong nhóm tổ chức xã hội"
+    when: { l1: "Tổ chức xã hội & đoàn thể", path_regex: "INGO/quỹ quốc tế" }
+    node_type: Organization
+    subtype: InternationalOrganization
+
+  - name: social_orgs
+    when: { l1: "Tổ chức xã hội & đoàn thể" }
+    node_type: Organization
+    subtype: SocialOrganization
+
+  - name: associations_under_social_services
+    note: "Các 'Hội ...' (Hội Người khuyết tật, Hội Chữ thập đỏ...) là tổ chức xã hội, không phải cơ sở bảo trợ"
+    when: { l1: "An sinh & dịch vụ xã hội", name_regex: "^Hội\\s" }
+    node_type: Organization
+    subtype: SocialOrganization
+
+  - name: social_services
+    when: { l1: "An sinh & dịch vụ xã hội" }
+    node_type: Organization
+    subtype: SocialServiceOrganization
+
+  - name: media
+    when: { l1: "Truyền thông" }
+    node_type: Organization
+    subtype: MediaOrganization
+
+  # ---------------------------------------------------------------- Facility
+  # Taxonomy gốc xếp đơn vị (đoàn nghệ thuật, trung tâm văn hóa/TDTT, học viện) vào nhóm cơ sở -> tách ra thành Organization
+  - name: arts_troupes
+    when:
+      l1: "Giải trí công cộng"
+      name_regex: "^(Đoàn\\s|Nhà hát (Nghệ thuật|Ca múa|Tuồng|Chèo|Cải lương|Kịch|Múa))"
+    node_type: Organization
+    subtype: ArtsOrganization
+
+  - name: public_service_centers
+    when:
+      l1: ["Giải trí công cộng", "Cơ sở thể thao"]
+      name_regex: "^(Trung tâm (Văn hóa|Huấn luyện|Thể dục|TDTT|Đào tạo|Cứu hộ)|Cung Văn hóa|(Nhà|Cung) Thiếu nhi)"
+    node_type: Organization
+    subtype: PublicServiceUnit
+
+  - name: academies
+    when: { l1: ["Giải trí công cộng", "Cơ sở thể thao"], name_regex: "^Học viện\\s" }
+    node_type: Organization
+    subtype: EducationalOrganization
+
+  - { name: museums, when: { l1: "Giải trí công cộng", name_regex: "^Bảo tàng\\s" }, node_type: Facility, subtype: Museum }
+  - { name: parks,     when: { l1: "Giải trí công cộng", l2: "Công viên & vườn hoa đô thị" },        node_type: Facility, subtype: Park }
+  - { name: libraries, when: { l1: "Giải trí công cộng", l2: "Thư viện công cộng" },                 node_type: Facility, subtype: Library }
+  - { name: theatres,  when: { l1: "Giải trí công cộng", l2: "Nhà hát & sân khấu biểu diễn" },       node_type: Facility, subtype: Theatre }
+  - { name: cultural_centers, when: { l1: "Giải trí công cộng", l2: "Nhà văn hóa & trung tâm văn hóa" }, node_type: Facility, subtype: CulturalCenter }
+  - { name: zoos,      when: { l1: "Giải trí công cộng", l2: "Vườn thú, thủy cung & vườn bách thảo" }, node_type: Facility, subtype: Zoo }
+  - { name: other_public_facilities, when: { l1: "Giải trí công cộng" },                            node_type: Facility, subtype: OtherFacility }
+  - { name: sports_facilities, when: { l1: "Cơ sở thể thao" },                                      node_type: Facility, subtype: SportsFacility }
+
+  # ---------------------------------------------------------------- Event
+  - name: party_plenums
+    when: { l1: "Hội nghị – triển lãm", name_regex: "^Hội nghị (Trung ương|Ban Chấp hành Trung ương)" }
+    node_type: Event
+    subtype: PoliticalEvent
+  - name: exhibitions_by_name
+    note: "Triển lãm/hội chợ nằm lẫn trong nhóm hội nghị"
+    when: { l1: "Hội nghị – triển lãm", name_regex: "(?i)^(Triển lãm|Hội chợ)|\\b(Expo|Exhibition|Fair)\\b" }
+    node_type: Event
+    subtype: Exhibition
+  - name: conferences
+    when: { l1: "Hội nghị – triển lãm", l2: ["Hội nghị & hội thảo", "Hội nghị & diễn đàn quốc tế tại VN"] }
+    node_type: Event
+    subtype: Conference
+  - { name: exhibitions, when: { l1: "Hội nghị – triển lãm" }, node_type: Event, subtype: Exhibition }
+
+  - { name: tv_programs,    when: { l1: "Sự kiện văn hóa – giải trí", l2: "Gameshow & chương trình truyền hình giải trí" }, node_type: Event, subtype: TVProgram }
+  - { name: beauty_contests, when: { l1: "Sự kiện văn hóa – giải trí", l2: "Cuộc thi nhan sắc" }, node_type: Event, subtype: BeautyContest }
+  - { name: cultural_events, when: { l1: "Sự kiện văn hóa – giải trí" }, node_type: Event, subtype: CulturalEvent }
+
+  - { name: sports_events, when: { l1: "Sự kiện thể thao" }, node_type: Event, subtype: SportsEvent }
+
+  - name: life_ceremonies
+    when:
+      l1: "Lễ hội & nghi lễ"
+      l2: ["Nghi lễ trưởng thành & vòng đời khác", "Nghi lễ vòng đời — Cưới hỏi", "Nghi lễ vòng đời — Tang lễ & giỗ chạp"]
+    node_type: Event
+    subtype: Ceremony
+  - { name: festivals, when: { l1: "Lễ hội & nghi lễ" }, node_type: Event, subtype: Festival }
+
+  - { name: political_events, when: { l1: "Sự kiện chính trị – nhà nước" }, node_type: Event, subtype: PoliticalEvent }
+
+  - name: relief_campaigns
+    when: { l1: "Thiên tai, sự cố, cứu trợ & ứng phó khẩn cấp", l2: "Chiến dịch cứu hộ, cứu trợ & ứng phó khẩn cấp" }
+    node_type: Event
+    subtype: Campaign
+  - { name: disasters, when: { l1: "Thiên tai, sự cố, cứu trợ & ứng phó khẩn cấp" }, node_type: Event, subtype: Disaster }
+
+  - { name: campaigns,    when: { l1: "Phong trào & chiến dịch xã hội" },                  node_type: Event, subtype: Campaign }
+  - { name: exams,        when: { l1: "Kỳ thi quốc gia & tuyển sinh" },                    node_type: Event, subtype: Exam }
+  - { name: inaugurations, when: { l1: "Lễ khánh thành & khởi công công trình" },          node_type: Event, subtype: Ceremony }
+  - { name: commercial_events, when: { l1: "Sự kiện ra mắt – khai trương – quảng bá thương mại" }, node_type: Event, subtype: CommercialEvent }
+  - { name: incidents_under_epidemics, when: { l1: "Dịch bệnh & khủng hoảng y tế", name_regex: "^(Sự cố|Vụ)\\s" }, node_type: Event, subtype: Disaster }
+  - { name: epidemics,    when: { l1: "Dịch bệnh & khủng hoảng y tế" },                    node_type: Event, subtype: Epidemic }
+  - { name: protests,     when: { l1: "Tụ tập & phản kháng tập thể" },                     node_type: Event, subtype: Protest }
+
+  # Quân sự: xét theo LÁ taxonomy (cuối path) vì một phần lá nằm dưới L2 chung "Chiến tranh & xung đột vũ trang"
+  - { name: uprisings, when: { l1: "Chiến tranh & xung đột vũ trang", name_regex: "[Kk]hởi nghĩa" }, node_type: Event, subtype: Uprising }
+  - { name: uprisings_by_leaf, when: { l1: "Chiến tranh & xung đột vũ trang", path_regex: "Khởi nghĩa & phong trào vũ trang$" }, node_type: Event, subtype: Uprising }
+  - { name: battles, when: { l1: "Chiến tranh & xung đột vũ trang", path_regex: "(Trận đánh|Hải chiến & xung đột biển đảo)$" }, node_type: Event, subtype: Battle }
+  - { name: military_campaigns, when: { l1: "Chiến tranh & xung đột vũ trang", path_regex: "Chiến dịch quân sự$" }, node_type: Event, subtype: MilitaryCampaign }
+  - { name: wars, when: { l1: "Chiến tranh & xung đột vũ trang", path_regex: "Chiến tranh & kháng chiến$" }, node_type: Event, subtype: War }
+  - { name: military_conflicts, when: { l1: "Chiến tranh & xung đột vũ trang" }, node_type: Event, subtype: MilitaryConflict }

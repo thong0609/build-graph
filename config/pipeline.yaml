@@ -1,0 +1,42 @@
+# Cấu hình chạy pipeline. Chạy: python run_pipeline.py --config config/pipeline.yaml
+
+# File entity đầu vào (.json dạng list hoặc .jsonl), hỗ trợ glob.
+# Thêm dữ liệu mới: thêm đường dẫn/glob vào đây rồi chạy lại.
+# Nếu một id xuất hiện ở nhiều file, bản ở file liệt kê SAU sẽ ghi đè (dùng cho dữ liệu cập nhật).
+inputs:
+  - branch_G.jsonl
+
+# Domain mà nhóm phụ trách; các bước sau split chỉ xử lý domain này.
+target_domain: SOCIETY
+
+# Thư mục làm việc
+work_dir: data        # dữ liệu trung gian & output
+runs_dir: runs        # log thống kê của từng lần chạy
+
+# Các bước chạy theo thứ tự. Có thể chạy riêng: --stages clean,stats
+stages:
+  - split_domain
+  - clean
+  - map_nodes
+  - resolve
+  - extract_relations
+  - validate
+  - stats
+  - ontology_doc
+  - query_scope
+  - ingest        # cần Neo4j (docker compose up -d neo4j)
+  - export
+  - evaluate      # Bước 7: chạy câu hỏi trên Neo4j + chỉ số -> docs/evaluation_report.md
+
+configs:
+  domain_rules: config/domain_rules.yaml
+  cleaning: config/cleaning.yaml
+  ontology: config/ontology.yaml
+  node_type_mapping: config/node_type_mapping.yaml
+  queries: config/queries.yaml
+  relation_rules: config/relation_rules.yaml
+  validation: config/validation.yaml
+  neo4j: config/neo4j.yaml
+  evaluation: config/evaluation.yaml
+
+docs_dir: docs        # tài liệu sinh tự động (ontology.md, query_scope.md)

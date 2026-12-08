@@ -1,0 +1,24 @@
+# Cấu hình ghi graph vào Neo4j (Bước 6). Stage: ingest, export.
+# Kết nối lấy từ biến môi trường nếu có (NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD), nếu không dùng giá trị dưới.
+uri: bolt://localhost:7687
+user: neo4j
+password: testpassword
+database: neo4j
+
+batch_size: 2000
+
+# Label chung cho mọi node (ràng buộc unique trên id đặt ở label này)
+base_label: Entity
+
+# Chạy lại khi dữ liệu thay đổi: node / cạnh có trong DB nhưng KHÔNG còn trong lần chạy này
+# (entity bị xóa, bị gộp, quy tắc bỏ cạnh) sẽ bị xóa. Tắt (false) nếu DB có dữ liệu từ nguồn khác cần giữ.
+prune_stale: true
+
+# Index phục vụ truy vấn (tra theo tên). Full-text cho tìm theo tên + tên gọi khác.
+name_index_labels: [Organization, Facility, Project, Event, Award, Location, Category, Person]
+fulltext_index: { name: entity_names, properties: [name, aliases] }
+
+# Export (stage export): đọc lại toàn bộ graph TỪ NEO4J, ghi JSON, đối chiếu số lượng với data/06_validated
+export:
+  file: data/07_export/graph.json
+  fail_on_count_mismatch: true

@@ -1,0 +1,2 @@
+PyYAML>=6.0
+neo4j>=5.0        # chỉ cần cho tools/check_queries.py và bước ingest

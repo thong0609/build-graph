@@ -1,0 +1,493 @@
+# =====================================================================================
+# ONTOLOGY — domain Society & Events
+# Nguồn duy nhất định nghĩa Node, Relationship, Attributes và ràng buộc.
+# Được dùng bởi: stage map_nodes, validate, ingest; tài liệu docs/ontology.md sinh tự động từ file này.
+# Kiểm tra tính nhất quán: python -m kg.ontology
+# =====================================================================================
+version: "0.3"
+domain: SOCIETY
+
+changelog:
+  "0.3":
+    - "methods khớp với cách pipeline thực sự tạo cạnh (edition_of/located_in/sub_event_of/member_of/organized_by/operated_by có L4; broadcast_by có L2); instance_of, subcategory_of có tên nghịch đảo."
+    - "Thuộc tính chung của quan hệ `source` đổi tên thành `provenance` (tránh trùng với node nguồn trong file JSON)."
+    - "Event cho phép node do pipeline sinh (node chuỗi suy từ các kỳ, method L4)."
+    - "Location sinh từ danh mục đơn vị hành chính (L3): tỉnh, huyện (địa giới cũ), xã (cũ + mới), vùng; cạnh có valid_from/valid_to."
+    - "Quy ước: 'Việt Nam' trong tên (Hội nghị ... Việt Nam, Tạp chí ... Việt Nam) là phạm vi, không phải địa điểm -> thuộc tính scope = national, không tạo cạnh tới quốc gia."
+    - "Quy ước: trận đánh (Battle) dùng held_in; affected dành cho thiên tai, dịch bệnh, chiến dịch, chiến tranh, khởi nghĩa."
+  "0.2":
+    - "Bỏ node type EventSeries -> thuộc tính Event.is_series (giữ được subtype; mọi quan hệ của Event áp dụng cho chuỗi)."
+    - "Thêm node type Project (công trình, dự án hạ tầng) + quan hệ inaugurates."
+    - "Location thêm Country, Region, NaturalFeature; Facility thêm ReligiousSite, TransportHub, Museum."
+    - "Organization thêm StateOffice (Chủ tịch nước, Thủ tướng...); Event thêm Competition, Uprising."
+    - "Thêm quan hệ: commemorates, broadcast_by, operated_by, based_at, founded_by, caused_by, succeeded_by, applies_to."
+    - "Thêm `pairs` để giới hạn tổ hợp Source→Target (part_of: Org→Org/Company, Facility→Facility/Project...)."
+    - "edition_of cho phép chuỗi lồng nhau (kỳ họp ⊂ khóa Quốc hội ⊂ Quốc hội); responds_to cho phép Protest."
+  "0.1":
+    - "Bản đầu."
+
+conventions:
+  - "Tên relationship dạng snake_case, chiều đi từ cụ thể -> bao trùm (con -> cha)."
+  - "Chỉ lưu chiều chuẩn (canonical) trong Graph DB; quan hệ nghịch đảo (inverse) dùng cho truy vấn & tài liệu, không lưu thành cạnh riêng."
+  - "Source/Target ghi dạng 'Type' hoặc 'Type:Subtype'. Nếu có `pairs`, chỉ các cặp liệt kê là hợp lệ."
+  - "max_per_source: số cạnh tối đa cùng loại xuất phát từ 1 node (trong cùng 1 khoảng hiệu lực nếu temporal)."
+  - "target_where: điều kiện thuộc tính node đích (vd. edition_of chỉ trỏ tới Event có is_series=true)."
+
+# ---------------------------------------------------------------------- NODE TYPES
+# origin: data          = node sinh từ entity trong dữ liệu (qua config/node_type_mapping.yaml)
+#         derived       = node do pipeline sinh ra (không có sẵn trong dữ liệu)
+#         data+derived  = cả hai
+#         stub          = node tham chiếu cho liên domain; domain này không nạp dữ liệu
+node_types:
+  Organization:
+    origin: data+derived
+    description: "Cơ quan, đơn vị, tổ chức có tư cách hoạt động độc lập."
+    wikidata: Q43229
+    subtypes:
+      GovernmentAgency: "Cơ quan hành chính, lập pháp, tư pháp, kiểm sát, thanh tra, kho bạc, BHXH, thi hành án"
+      StateOffice: "Chức danh/thiết chế nhà nước đứng tên trao tặng, quyết định (Chủ tịch nước, Thủ tướng Chính phủ)"
+      SecurityForce: "Công an, quân đội, biên phòng, cảnh sát biển, PCCC"
+      PublicServiceUnit: "Đơn vị sự nghiệp công lập (gồm trung tâm văn hóa, trung tâm TDTT cấp tỉnh/huyện)"
+      HealthcareOrganization: "Bệnh viện, trung tâm y tế, trạm y tế, CDC"
+      EducationalOrganization: "Trường học, học viện, trung tâm GDNN-GDTX, cơ sở giáo dục đại học"
+      ResearchOrganization: "Viện, trung tâm nghiên cứu"
+      SocialOrganization: "Đoàn thể, hội, hiệp hội, câu lạc bộ, NGO, tổ chức tôn giáo, công đoàn"
+      SocialServiceOrganization: "Trung tâm bảo trợ, mái ấm, nhà dưỡng lão, cơ sở cai nghiện"
+      MediaOrganization: "Cơ quan báo chí, đài phát thanh-truyền hình, thông tấn, nhà xuất bản"
+      ArtsOrganization: "Đoàn nghệ thuật, nhà hát nghệ thuật (đơn vị biểu diễn, không phải công trình)"
+      InternationalOrganization: "Tổ chức quốc tế, cơ quan LHQ, INGO, cơ quan đại diện ngoại giao tại VN"
+      Collective: "Tập thể người không phải tổ chức chính thức (vd. '10 cô gái Ngã Ba Đồng Lộc')"
+    properties: [name, aliases, legal_form, scope]
+
+  Facility:
+    origin: data+derived
+    description: "Công trình, cơ sở vật chất phục vụ công cộng (nơi chốn có thể tổ chức sự kiện)."
+    wikidata: Q13226383
+    subtypes:
+      Park: "Công viên, vườn hoa, quảng trường"
+      Library: "Thư viện"
+      Museum: "Bảo tàng"
+      Theatre: "Nhà hát, sân khấu biểu diễn (công trình)"
+      CulturalCenter: "Nhà văn hóa, nhà thiếu nhi (công trình)"
+      Zoo: "Vườn thú, thủy cung, vườn bách thảo, vườn quốc gia"
+      SportsFacility: "Sân vận động, nhà thi đấu, bể bơi"
+      ReligiousSite: "Đình, đền, chùa, tháp, nhà thờ — nơi tổ chức lễ hội"
+      TransportHub: "Cảng, sân bay, ga, cửa khẩu"
+      HistoricSite: "Di tích (vd. nhà tù lịch sử)"
+      OtherFacility: "Cơ sở công cộng khác"
+    properties: [name, aliases, scope]
+
+  Project:
+    origin: derived
+    description: "Công trình, dự án hạ tầng/xây dựng (cầu, cao tốc, khu đô thị, trung tâm dữ liệu). Sinh từ tên sự kiện khánh thành/khởi công; liên kết domain Economy."
+    wikidata: Q811979
+    subtypes:
+      Infrastructure: "Cầu, đường, cao tốc, đường sắt, cảng"
+      Building: "Tòa nhà, công trình công cộng, trung tâm dữ liệu"
+      UrbanDevelopment: "Khu đô thị, khu dân cư"
+    properties: [name, aliases, start_date, completion_date, scope]
+
+  Event:
+    origin: data+derived   # derived: node chuỗi được tạo khi >= 2 kỳ cùng tên chuỗi mà dữ liệu chưa có node chuỗi
+    description: "Sự việc diễn ra trong một khoảng thời gian: sự kiện, chương trình, thiên tai, chiến tranh... is_series=true nghĩa là chuỗi sự kiện lặp lại (các kỳ cụ thể nối bằng edition_of)."
+    wikidata: Q1656682
+    subtypes:
+      Conference: "Hội nghị, hội thảo, diễn đàn"
+      Exhibition: "Hội chợ, triển lãm"
+      CulturalEvent: "Concert, liên hoan, trình diễn, triển lãm nghệ thuật"
+      TVProgram: "Gameshow, chương trình truyền hình"
+      BeautyContest: "Cuộc thi hoa hậu, nhan sắc"
+      Competition: "Cuộc thi ý tưởng, sáng tạo, học thuật (không phải thể thao/nhan sắc)"
+      SportsEvent: "Giải đấu, đại hội thể thao"
+      Festival: "Lễ hội truyền thống & hiện đại"
+      Ceremony: "Nghi lễ vòng đời, lễ khánh thành/khởi công/thông xe"
+      PoliticalEvent: "Đại hội, kỳ họp, bầu cử, lễ kỷ niệm, ký kết, hội đàm"
+      Campaign: "Phong trào, chiến dịch, chương trình xã hội; chiến dịch cứu trợ"
+      Exam: "Kỳ thi quốc gia & tuyển sinh"
+      CommercialEvent: "Ra mắt, khai trương, kích hoạt thương hiệu"
+      Disaster: "Thiên tai, sự cố, tai nạn, vụ việc nghiêm trọng"
+      Epidemic: "Dịch bệnh, khủng hoảng y tế"
+      Protest: "Biểu tình, đình công, khiếu kiện tập thể"
+      War: "Chiến tranh, cuộc kháng chiến"
+      MilitaryCampaign: "Chiến dịch quân sự"
+      Battle: "Trận đánh, hải chiến"
+      Uprising: "Khởi nghĩa"
+      MilitaryConflict: "Xung đột vũ trang khác"
+    properties: [name, aliases, is_series, year, start_date, end_date, edition_number, scope]
+
+  Award:
+    origin: data
+    description: "Giải thưởng, danh hiệu, huân chương, bảng xếp hạng."
+    wikidata: Q618779
+    subtypes:
+      StateHonor: "Danh hiệu, huân/huy chương, bằng khen do Nhà nước trao"
+      Prize: "Giải thưởng của tổ chức, báo chí, hiệp hội, bảng xếp hạng"
+    properties: [name, aliases, scope]
+
+  Location:
+    origin: derived
+    description: "Địa danh. Đơn vị hành chính lưu CẢ địa giới trước và sau sắp xếp 7/2025, phân biệt bằng valid_from/valid_to."
+    wikidata: Q56061
+    subtypes:
+      Country: "Quốc gia"
+      Region: "Vùng, miền (Nam Bộ, Đồng bằng sông Hồng, miền Trung...)"
+      Province: "Tỉnh / thành phố trực thuộc TW"
+      District: "Quận / huyện / thị xã / TP thuộc tỉnh (chỉ tồn tại trong địa giới trước 7/2025)"
+      Commune: "Xã / phường / thị trấn / đặc khu"
+      NaturalFeature: "Sông, hồ, vịnh, núi, đảo"
+      Foreign: "Địa danh dưới cấp quốc gia ở nước ngoài"
+    properties: [name, admin_code, admin_level, valid_from, valid_to]
+
+  Category:
+    origin: derived
+    description: "Nhóm taxonomy (L1/L2/L3) của dữ liệu gốc."
+    properties: [name, level, path]
+
+  Person:
+    origin: stub
+    description: "Cá nhân — thuộc domain People & Lifestyle; ở đây chỉ là node tham chiếu."
+    wikidata: Q5
+    properties: [name]
+
+  Company:
+    origin: stub
+    description: "Doanh nghiệp — thuộc domain Economy & Production; ở đây chỉ là node tham chiếu."
+    wikidata: Q4830453
+    properties: [name]
+
+# Node type bị loại khỏi graph (vẫn ghi ra file riêng để rà soát)
+excluded:
+  NonEntity: "Cảnh vật, mô tả ảnh, khái niệm chung chung — không phải entity có danh tính (chủ yếu tier Tskip)"
+
+# --------------------------------------------------------------- RELATIONSHIP PROPERTIES
+common_relationship_properties:
+  method:      { required: true,  description: "Lớp tạo quan hệ: L0 taxonomy, L1 luật trên tên, L2 metadata, L3 nguồn ngoài, L4 suy luận, L5 LLM" }
+  confidence:  { required: true,  description: "Độ tin cậy 0–1" }
+  provenance:  { required: true,  description: "Nguồn căn cứ: 'name' | 'taxonomy' | 'table:<bảng>' | URL nguồn ngoài | 'inference:<rule>' | 'llm:<model>' (đặt tên provenance để không trùng trường source = node nguồn)" }
+  evidence:    { required: false, description: "Đoạn văn bản/giá trị làm căn cứ" }
+  source_entity_id: { required: false, description: "id entity gốc sinh ra quan hệ (bắt buộc với quan hệ từ tách entity)" }
+  run_id:      { required: true,  description: "Lần chạy pipeline tạo ra quan hệ" }
+  valid_from:  { required: false, description: "Ngày bắt đầu hiệu lực (ISO)" }
+  valid_to:    { required: false, description: "Ngày hết hiệu lực (ISO); trống = còn hiệu lực" }
+
+# ---------------------------------------------------------------- RELATIONSHIP TYPES
+relationship_types:
+  # ---------- Organizational
+  part_of:
+    group: Organizational
+    description: "Là bộ phận / cấp dưới trực tiếp / đơn vị trực thuộc (gồm cơ quan chủ quản); cũng dùng cho công trình là một phần của công trình/dự án lớn hơn."
+    pairs:
+      - [Organization, Organization]
+      - [Organization, Company]
+      - [Facility, Facility]
+      - [Facility, Project]
+      - [Project, Project]
+    inverse: has_part
+    max_per_source: 1
+    acyclic: true
+    temporal: true
+    methods: [L1, L4, L3]
+    wikidata: P361
+    note: "Có thời gian hiệu lực vì cơ cấu thay đổi (vd. sau 7/2025 công an xã trực thuộc công an tỉnh thay vì công an huyện)."
+    example: "Công an xã Hưng Mỹ —part_of {valid_from 2025-07-01}→ Công an tỉnh Vĩnh Long"
+
+  member_of:
+    group: Organizational
+    description: "Tổ chức là thành viên của một tổ chức/liên đoàn lớn hơn (không phải cấp dưới hành chính)."
+    source: [Organization]
+    target: [Organization]
+    inverse: has_member
+    methods: [L1, L3, L4]
+    wikidata: P463
+    example: "Liên đoàn Yoga Bạc Liêu —member_of→ Liên đoàn Yoga Việt Nam"
+
+  succeeded_by:
+    group: Organizational
+    description: "Tổ chức (cũ) được kế tục bởi tổ chức (mới): đổi tên, nâng cấp, tiền thân."
+    pairs:
+      - [Organization, Organization]
+      - [Organization, Company]
+      - [Company, Company]
+    inverse: preceded_by
+    max_per_source: 1
+    acyclic: true
+    methods: [L1, L3]
+    wikidata: P1366
+    example: "Xí nghiệp Liên hợp Sông Đà —succeeded_by→ Tổng công ty Sông Đà"
+
+  founded_by:
+    group: Organizational
+    description: "Người/tổ chức sáng lập."
+    source: [Organization, Facility, Event]
+    target: [Person, Organization, Company]
+    inverse: founded
+    methods: [L1, L3]
+    wikidata: P112
+    example: "ICISE Quy Nhơn —founded_by→ Trần Thanh Vân"
+
+  based_at:
+    group: Spatial
+    description: "Tổ chức đặt trụ sở / hoạt động tại một cơ sở cụ thể."
+    source: [Organization]
+    target: [Facility]
+    inverse: houses
+    methods: [L1, L3]
+    wikidata: P159
+    example: "Trung tâm Cứu hộ Linh trưởng Cúc Phương —based_at→ Vườn quốc gia Cúc Phương"
+
+  operated_by:
+    group: Business
+    description: "Cơ sở/công trình được vận hành, quản lý bởi tổ chức/doanh nghiệp."
+    source: [Facility, Project]
+    target: [Organization, Company]
+    inverse: operates
+    temporal: true
+    methods: [L1, L3, L4]
+    wikidata: P137
+    example: "Công viên nước Aquatopia —operated_by→ Sun Group"
+
+  # ---------- Spatial
+  located_in:
+    group: Spatial
+    description: "Nằm trong / thuộc địa bàn (đơn vị hành chính, vùng, quốc gia)."
+    source: [Organization, Facility, Project, Location]
+    target: [Location]
+    inverse: contains
+    max_per_source: 1
+    acyclic: true
+    temporal: true
+    methods: [L1, L3, L4]
+    wikidata: P131
+    note: "Địa giới cũ & mới cùng tồn tại: mỗi cạnh có valid_from/valid_to; mỗi thời điểm tối đa 1 cạnh trực tiếp."
+    example: "VKSND huyện Trạm Tấu —located_in {valid_to 2025-06-30}→ Huyện Trạm Tấu"
+
+  held_in:
+    group: Spatial
+    description: "Sự kiện diễn ra tại địa phương, cơ sở, hoặc đơn vị (trung tâm văn hóa...)."
+    source: [Event]
+    target: [Location, Facility, Organization]
+    inverse: hosts
+    methods: [L1, L2, L3, L5]
+    wikidata: P276
+    example: "Lễ hội Chùa Bà Thiên Hậu —held_in→ Chùa Bà Thiên Hậu"
+
+  affected:
+    group: Spatial
+    description: "Thiên tai, dịch bệnh, chiến sự diện rộng ảnh hưởng trên địa bàn. Trận đánh (Battle) có địa điểm cụ thể -> dùng held_in."
+    source: ["Event:Disaster", "Event:Epidemic", "Event:War", "Event:MilitaryCampaign", "Event:Uprising", "Event:MilitaryConflict"]
+    target: [Location]
+    inverse: affected_by
+    methods: [L1, L3, L4]
+    example: "Trận lũ lụt sông Bồ năm 2020 —affected→ Sông Bồ; —affected→ Thừa Thiên Huế"
+
+  applies_to:
+    group: Spatial
+    description: "Phạm vi địa lý của giải thưởng/chương trình (giải cấp tỉnh, chương trình của TP...)."
+    source: [Award, Event]
+    target: [Location]
+    inverse: scope_of
+    methods: [L1]
+    wikidata: P1001
+    example: "Giải thưởng Doanh nghiệp xanh (TP.HCM) —applies_to→ TP.HCM"
+
+  merged_into:
+    group: Spatial
+    description: "Đơn vị hành chính cũ được sáp nhập vào đơn vị mới (sắp xếp 7/2025)."
+    source: [Location]
+    target: [Location]
+    inverse: formed_from
+    temporal: true
+    methods: [L3]
+    wikidata: P1366
+    example: "Tỉnh A (cũ) —merged_into {valid_from 2025-07-01}→ Tỉnh B (mới)"
+
+  # ---------- Event
+  edition_of:
+    group: Event
+    description: "Sự kiện là một kỳ của chuỗi sự kiện (Event có is_series=true). Cho phép lồng nhau: kỳ họp ⊂ khóa ⊂ Quốc hội."
+    source: [Event]
+    target: [Event]
+    target_where: { is_series: true }
+    inverse: has_edition
+    max_per_source: 1
+    acyclic: true
+    properties: [edition_number, year]
+    unique_property_per_target: edition_number
+    methods: [L1, L4]
+    wikidata: P179
+    example: "Kỳ họp thứ nhất Quốc hội khóa II —edition_of {edition_number: 1}→ Quốc hội khóa II —edition_of {edition_number: 2}→ Quốc hội"
+
+  sub_event_of:
+    group: Event
+    description: "Sự kiện là một phần của sự kiện lớn hơn (trận đánh ⊂ chiến dịch ⊂ chiến tranh; đêm diễn ⊂ tour)."
+    source: [Event]
+    target: [Event]
+    inverse: has_sub_event
+    max_per_source: 1
+    acyclic: true
+    methods: [L1, L3, L4]
+    wikidata: P361
+    example: "Trận đồi Độc Lập —sub_event_of→ Chiến dịch Điện Biên Phủ —sub_event_of→ Kháng chiến chống Pháp"
+
+  organized_by:
+    group: Event
+    description: "Đơn vị tổ chức / chủ trì / phát động sự kiện."
+    source: [Event]
+    target: [Organization, Company, Person]
+    inverse: organizes
+    properties: [role]
+    methods: [L1, L3, L4, L5]
+    wikidata: P664
+    note: "Tên entity hiếm khi chứa thông tin này -> chủ yếu từ nguồn ngoài; một số suy được bằng luật (tuyển sinh lớp 10 <tỉnh> -> Sở GD&ĐT <tỉnh>)."
+    example: "Kỳ thi tuyển sinh lớp 10 THPT Hà Nội năm 2025 —organized_by→ Sở Giáo dục và Đào tạo Hà Nội"
+
+  broadcast_by:
+    group: Event
+    description: "Chương trình/sự kiện được phát sóng bởi đài, kênh."
+    source: [Event]
+    target: ["Organization:MediaOrganization", Company]
+    inverse: broadcasts
+    methods: [L2, L3, L4]
+    wikidata: P449
+    example: "Vua Tiếng Việt —broadcast_by→ Đài Truyền hình Việt Nam"
+
+  inaugurates:
+    group: Event
+    description: "Lễ khánh thành/khởi công/thông xe gắn với một công trình, cơ sở."
+    source: ["Event:Ceremony"]
+    target: [Project, Facility]
+    inverse: inaugurated_by
+    properties: [stage]   # khởi công | khánh thành | thông xe
+    methods: [L1]
+    example: "Lễ khánh thành cầu Nhật Tân —inaugurates {stage: khánh thành}→ Cầu Nhật Tân"
+
+  commemorates:
+    group: Event
+    description: "Sự kiện tưởng niệm, kỷ niệm, tôn vinh một sự kiện hoặc nhân vật."
+    source: [Event]
+    target: [Event, Person]
+    inverse: commemorated_by
+    methods: [L1, L3]
+    wikidata: P547
+    example: "Lễ kỷ niệm 50 năm Ngày ký Hiệp định Genève —commemorates→ Hiệp định Genève 1954"
+
+  responds_to:
+    group: Event
+    description: "Chiến dịch/phong trào/cuộc biểu tình nổ ra để ứng phó hoặc phản ứng lại một sự kiện."
+    source: ["Event:Campaign", "Event:Protest"]
+    target: [Event]
+    inverse: responded_by
+    methods: [L1, L3, L5]
+    example: "Biểu tình phản đối Formosa 2016 —responds_to→ Sự cố ô nhiễm biển miền Trung 2016"
+
+  caused_by:
+    group: Event
+    description: "Sự cố/thảm họa do tổ chức, doanh nghiệp hoặc sự kiện khác gây ra."
+    source: ["Event:Disaster", "Event:Epidemic"]
+    target: [Organization, Company, Event]
+    inverse: caused
+    methods: [L1, L3]
+    wikidata: P828
+    example: "Sự cố ô nhiễm Vũng Áng —caused_by→ Formosa Hà Tĩnh"
+
+  presents_award:
+    group: Event
+    description: "Sự kiện (lễ trao giải, lễ phong tặng) trao một giải thưởng/danh hiệu."
+    source: [Event]
+    target: [Award]
+    inverse: presented_at
+    methods: [L1, L3]
+    example: "Lễ phong tặng NGND, NGƯT lần thứ XV —presents_award→ Danh hiệu Nhà giáo Nhân dân"
+
+  # ---------- Award
+  received_award:
+    group: Award
+    description: "Chủ thể được trao/phong giải thưởng, danh hiệu."
+    source: [Organization, Location, Company, Person]
+    target: [Award]
+    inverse: awarded_to
+    properties: [year, award_level]
+    methods: [L1, L3]
+    wikidata: P166
+    example: "Xã Quỳnh Đôi —received_award→ Danh hiệu Anh hùng Lực lượng vũ trang nhân dân"
+
+  conferred_by:
+    group: Award
+    description: "Đơn vị/chức danh trao, xét tặng giải thưởng."
+    source: [Award]
+    target: [Organization, Company]
+    inverse: confers
+    methods: [L1, L3]
+    wikidata: P1027
+    example: "Bằng khen của Thủ tướng Chính phủ —conferred_by→ Thủ tướng Chính phủ (Organization:StateOffice)"
+
+  # ---------- Classification
+  instance_of:
+    group: Classification
+    inverse: has_instance
+    description: "Entity thuộc nhóm taxonomy (lá)."
+    source: [Organization, Facility, Event, Award]
+    target: [Category]
+    methods: [L0]
+    wikidata: P31
+    example: "Trận Đoan Hùng (1947) —instance_of→ Trận đánh"
+
+  subcategory_of:
+    group: Classification
+    inverse: has_subcategory
+    description: "Nhóm taxonomy con thuộc nhóm cha."
+    source: [Category]
+    target: [Category]
+    max_per_source: 1
+    acyclic: true
+    methods: [L0]
+    wikidata: P279
+    example: "Trận đánh —subcategory_of→ Chiến tranh & xung đột vũ trang"
+
+  # ---------- Liên domain (chỉ định nghĩa; domain khác tạo dữ liệu)
+  participates_in:
+    group: Social
+    status: cross_domain
+    description: "Cá nhân/tổ chức/doanh nghiệp tham gia sự kiện."
+    source: [Person, Organization, Company]
+    target: [Event]
+    inverse: has_participant
+    properties: [role]
+    wikidata: P1344
+    example: "Bệnh viện dã chiến cấp 2 số 1 —participates_in→ Lễ xuất quân ... (2018)"
+
+  sponsors:
+    group: Business
+    status: cross_domain
+    description: "Doanh nghiệp tài trợ sự kiện."
+    source: [Company]
+    target: [Event]
+    inverse: sponsored_by
+    example: "Company —sponsors→ Giải bóng đá V.League"
+
+  works_for:
+    group: Organizational
+    status: cross_domain
+    description: "Cá nhân làm việc / giữ chức vụ tại tổ chức."
+    source: [Person]
+    target: [Organization, Company]
+    inverse: employs
+    properties: [role]
+    temporal: true
+    wikidata: P108
+    example: "Person —works_for {role: Giám đốc}→ Sở Y tế"
+
+# ------------------------------------------------------------------ TÁCH ENTITY (REIFICATION)
+# Entity thực chất mô tả một QUAN HỆ (vd. "Xã X Anh hùng LLVTND") được tách thành
+# node chủ thể + relationship. Entity gốc không mất: id lưu ở source_entity_id của quan hệ.
+# Việc tách thực hiện ở bước 4 (extract_relations, lớp L1); stage map_nodes chỉ đánh dấu.
+reification:
+  award_conferral:
+    description: "Tập thể/địa phương được phong danh hiệu -> (chủ thể) —received_award→ (Award)"
+    relationship: received_award
+    subject_types: [Location, Organization, Company]   # suy ra từ tiền tố tên (Xã/Phường/Tỉnh..., Công an..., Công ty...)
+    award_by_leaf:
+      "Tập thể được phong Anh hùng Lực lượng vũ trang nhân dân (đơn vị, địa phương)": "Danh hiệu Anh hùng Lực lượng vũ trang nhân dân"
+      "Tập thể được phong Anh hùng Lao động (cơ quan, doanh nghiệp)": "Danh hiệu Anh hùng Lao động"
+      "Tỉnh/Thành phố Anh hùng & đơn vị hành chính được tuyên dương": "Danh hiệu Anh hùng Lực lượng vũ trang nhân dân"
+    on_failure: keep_as_node   # không tách chắc chắn -> giữ thành node Organization:Collective + cờ needs_review

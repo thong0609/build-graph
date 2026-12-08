@@ -1,0 +1,53 @@
+# Cấu hình stage validate (Bước 5). Chạy: python run_pipeline.py --stages validate
+# Input : {work}/05_graph/{nodes,relationships}.jsonl + config/ontology.yaml
+# Output: {work}/06_validated/{nodes,relationships,violations}.jsonl, docs/validation_report.md,
+#         docs/review/relation_sample_<lớp>.csv (mẫu kiểm tra tay, giữ nhãn đã gán khi chạy lại)
+
+# Hành động cho từng loại vi phạm:
+#   drop = loại cạnh/node khỏi output (ghi vào violations.jsonl)
+#   warn = giữ nguyên, chỉ báo cáo
+#   fail = dừng pipeline (dùng cho lỗi không được phép xảy ra)
+actions:
+  # ---- node
+  node_duplicate_id: fail
+  node_missing_field: fail          # thiếu id / node_type / name / origin
+  node_unknown_type: fail           # node_type / subtype không có trong ontology
+  node_origin_not_allowed: warn     # origin khác với khai báo của node type
+  node_unknown_property: warn       # thuộc tính không khai báo trong ontology
+  node_orphan_derived: drop         # node do pipeline sinh nhưng không còn cạnh nào
+  # ---- relationship
+  rel_endpoint_missing: drop
+  rel_unknown_type: fail
+  rel_pair_not_allowed: drop        # sai loại Source/Target (gồm target_where)
+  rel_self_loop: drop
+  rel_duplicate: drop               # trùng (type, source, target, khoảng hiệu lực) -> giữ cạnh confidence cao nhất
+  rel_missing_property: fail        # thiếu method / confidence / provenance / run_id
+  rel_bad_confidence: fail          # confidence ngoài [0, 1]
+  rel_method_not_allowed: warn      # method không nằm trong `methods` của relationship
+  rel_unknown_property: warn        # props không khai báo cho relationship
+  rel_temporal_not_allowed: drop    # có valid_from/valid_to nhưng relationship không temporal
+  rel_bad_interval: drop            # valid_from >= valid_to hoặc sai định dạng ngày
+  rel_missing_source_entity: warn   # cạnh từ tách entity (reification) thiếu source_entity_id
+  rel_max_per_source: drop          # vượt max_per_source (trong cùng khoảng hiệu lực) -> giữ cạnh tốt nhất
+  rel_cycle: drop                   # chu trình ở relationship acyclic -> bỏ cạnh yếu nhất trong vòng
+  rel_admin_level: drop             # Location located_in Location phải đi từ cấp thấp lên cấp cao hơn
+
+# Quy tắc tách entity (reification): cạnh sinh từ các rule này phải có source_entity_id
+reification_rules: [reify_award_conferral]
+
+# Thứ bậc cấp hành chính (số nhỏ = cấp cao hơn) cho kiểm tra rel_admin_level
+admin_rank: { Country: 0, Region: 0, Province: 1, District: 2, Commune: 3, NaturalFeature: 9 }
+
+# Thứ tự ưu tiên khi phải chọn giữ 1 trong nhiều cạnh (max_per_source / chu trình):
+# confidence cao hơn, rồi method theo thứ tự này, rồi id (tất định)
+method_order: [L3, L0, L1, L2, L4, L5]
+
+# Ngưỡng an toàn: dừng pipeline nếu tỉ lệ cạnh bị loại vượt ngưỡng (phát hiện quy tắc hỏng khi dữ liệu thay đổi)
+max_drop_rate: 0.02
+
+# Mẫu kiểm tra tay để ước lượng precision từng lớp
+review:
+  dir: docs/review
+  per_layer: 100                    # số cạnh mỗi lớp (L0..L5); chia đều theo relationship type trong lớp
+  seed: 7
+  skip_types: [subcategory_of]      # cạnh thuần cấu trúc taxonomy

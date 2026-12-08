@@ -1,0 +1,101 @@
+﻿rel_id,method,rule,type,source_name,source_type,target_name,target_type,confidence,valid_from,valid_to,evidence,correct,reviewer_note
+c9f296860598,L3,admin_units,located_in,Phường Lạch Tray,Location:Commune,Quận Ngô Quyền,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+0944191f9934,L3,admin_units,merged_into,Tỉnh Bạc Liêu,Location:Province,Tỉnh Cà Mau,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+c0b570bbd61c,L3,admin_units,located_in,Xã Vân Khánh,Location:Commune,Tỉnh An Giang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3439e13f50bb,L3,admin_units,merged_into,Tỉnh Ninh Thuận,Location:Province,Tỉnh Khánh Hòa,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+79fc9a6a2d4d,L3,admin_units,located_in,Thị trấn Phú Túc,Location:Commune,Tỉnh Gia Lai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+8afff4163f33,L3,admin_units,merged_into,Tỉnh Đắk Nông,Location:Province,Tỉnh Lâm Đồng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+d5e44eee21db,L3,admin_units,located_in,Xã An Hải,Location:Commune,Huyện Ninh Phước,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6818bb3e08ec,L3,admin_units,merged_into,Tỉnh Bình Định,Location:Province,Tỉnh Gia Lai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+45d28e707eec,L3,admin_units,located_in,Xã Hương Nguyên,Location:Commune,Huyện A Lưới,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+b4c6e237a3ad,L3,admin_units,merged_into,Tỉnh Bến Tre,Location:Province,Tỉnh Vĩnh Long,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+48056e0485b4,L3,admin_units,located_in,Thị trấn Vũ Quang,Location:Commune,Huyện Vũ Quang,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+4feb9680a949,L3,admin_units,merged_into,Tỉnh Trà Vinh,Location:Province,Tỉnh Vĩnh Long,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+b20cd4465932,L3,admin_units,located_in,Xã Nghi Dương,Location:Commune,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+35224b0bc2bd,L3,admin_units,merged_into,Tỉnh Yên Bái,Location:Province,Tỉnh Lào Cai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+560fb6674502,L3,admin_units,located_in,Xã Quảng Nguyên,Location:Commune,Tỉnh Tuyên Quang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+89be75473e56,L3,admin_units,merged_into,Tỉnh Sóc Trăng,Location:Province,Thành phố Cần Thơ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+c04392cf57b0,L3,admin_units,located_in,Xã Tịnh Minh,Location:Commune,Huyện Sơn Tịnh,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+32d2c13d2f7e,L3,admin_units,merged_into,Tỉnh Bắc Kạn,Location:Province,Tỉnh Thái Nguyên,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+859e457e1f06,L3,admin_units,located_in,Xã Trị An,Location:Commune,Huyện Vĩnh Cửu,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3047b21c4dd3,L3,admin_units,merged_into,Tỉnh Bình Phước,Location:Province,Tỉnh Đồng Nai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+11d17b3c0755,L3,admin_units,located_in,Xã Thái Bình,Location:Commune,Tỉnh Tuyên Quang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+d287f2524d70,L3,admin_units,merged_into,Tỉnh Bình Dương,Location:Province,Thành phố Hồ Chí Minh,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6af774d56417,L3,admin_units,located_in,Xã Xím Vàng,Location:Commune,Tỉnh Sơn La,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+bd2e5d8f14d9,L3,admin_units,merged_into,Tỉnh Bà Rịa - Vũng Tàu,Location:Province,Thành phố Hồ Chí Minh,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+1f2f79cf75a1,L3,admin_units,located_in,Huyện Hiệp Hòa,Location:District,Tỉnh Bắc Giang,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+5de4ef607007,L3,admin_units,merged_into,Tỉnh Long An,Location:Province,Tỉnh Tây Ninh,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+047369a904ff,L3,admin_units,located_in,Phường Đông Hưng Thuận,Location:Commune,Thành phố Hồ Chí Minh,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+9787baf699c5,L3,admin_units,merged_into,Tỉnh Kiên Giang,Location:Province,Tỉnh An Giang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+f764c9ff1061,L3,admin_units,located_in,Xã Nghi Ân,Location:Commune,Thành phố Vinh,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+a2e6a154a558,L3,admin_units,merged_into,Tỉnh Hải Dương,Location:Province,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+1a263c419cff,L3,admin_units,located_in,Thành phố Bắc Giang,Location:District,Tỉnh Bắc Giang,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+66e80fe46867,L3,admin_units,merged_into,Tỉnh Nam Định,Location:Province,Tỉnh Ninh Bình,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+190002fabba9,L3,admin_units,located_in,Tỉnh Đắk Nông,Location:Province,Việt Nam,Location:Country,0.95,,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+a9d3a2682b54,L3,admin_units,merged_into,Tỉnh Bắc Giang,Location:Province,Tỉnh Bắc Ninh,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+c7353ba326de,L3,admin_units,located_in,Xã Đông Thuận,Location:Commune,Huyện Thới Lai,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+ca284d594b85,L3,admin_units,merged_into,Tỉnh Hà Nam,Location:Province,Tỉnh Ninh Bình,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+8493f0919a21,L3,admin_units,located_in,Phường Cốc Lếu,Location:Commune,Thành phố Lào Cai,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+7404394ed6da,L3,admin_units,merged_into,Tỉnh Quảng Bình,Location:Province,Tỉnh Quảng Trị,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6d04871ed80b,L3,admin_units,located_in,Xã Phùng Nguyên,Location:Commune,Huyện Lâm Thao,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+30986068c3aa,L3,admin_units,merged_into,Tỉnh Hậu Giang,Location:Province,Thành phố Cần Thơ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3c3493034735,L3,admin_units,located_in,Xã Xà Phiên,Location:Commune,Thành phố Cần Thơ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+a89d58220a47,L3,admin_units,merged_into,Tỉnh Vĩnh Phúc,Location:Province,Tỉnh Phú Thọ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+2c3b9a4a2bff,L3,admin_units,located_in,Xã Phú Vinh,Location:Commune,Tỉnh Đồng Nai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+b142cf1021a6,L3,admin_units,merged_into,Tỉnh Thái Bình,Location:Province,Tỉnh Hưng Yên,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6aeebad0747b,L3,admin_units,located_in,Xã Xà Hồ,Location:Commune,Huyện Trạm Tấu,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+e2ea2ade9f32,L3,admin_units,merged_into,Tỉnh Hoà Bình,Location:Province,Tỉnh Phú Thọ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+413662f81bc6,L3,admin_units,located_in,Xã Bình Khê,Location:Commune,Tỉnh Gia Lai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+eb008bd32d8c,L3,admin_units,merged_into,Tỉnh Bình Thuận,Location:Province,Tỉnh Lâm Đồng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3f8f97143be1,L3,admin_units,located_in,Thị trấn Ea Kar,Location:Commune,Tỉnh Đắk Lắk,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+62463fe82319,L3,admin_units,merged_into,Tỉnh Kon Tum,Location:Province,Tỉnh Quảng Ngãi,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+86f03eb5255e,L3,admin_units,located_in,Xã Lùng Tám,Location:Commune,Tỉnh Tuyên Quang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+40228b078052,L3,admin_units,merged_into,Tỉnh Phú Yên,Location:Province,Tỉnh Đắk Lắk,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+e55157d26d25,L3,admin_units,located_in,Thị trấn Ân Thi,Location:Commune,Huyện Ân Thi,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+866694f8a273,L3,admin_units,merged_into,Tỉnh Tiền Giang,Location:Province,Tỉnh Đồng Tháp,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+a66835c9d046,L3,admin_units,located_in,Tỉnh Tiền Giang,Location:Province,Việt Nam,Location:Country,0.95,,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+2454d9d76391,L3,admin_units,merged_into,Tỉnh Hà Giang,Location:Province,Tỉnh Tuyên Quang,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+03a944b4e2c3,L3,admin_units,located_in,Xã Bó Sinh,Location:Commune,Huyện Sông Mã,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+db1093ab31e6,L3,admin_units,merged_into,Tỉnh Quảng Nam,Location:Province,Thành phố Đà Nẵng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+148362f961b5,L3,admin_units,located_in,Huyện Cồn Cỏ,Location:District,Tỉnh Quảng Trị,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+d43f2ec6a156,L3,admin_units,located_in,Xã Tiên Minh,Location:Commune,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+d3721228cae4,L3,admin_units,located_in,Xã Sơn Cẩm Hà,Location:Commune,Thành phố Đà Nẵng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+460fd4bcf4d7,L3,admin_units,located_in,Xã Tam Nông,Location:Commune,Tỉnh Đồng Tháp,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+a028a6b65ca3,L3,admin_units,located_in,Phường Thác Mơ,Location:Commune,Thị xã Phước Long,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+91328b749457,L3,admin_units,located_in,Xã Tân Hải,Location:Commune,Thị xã Phú Mỹ,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+8733f5506845,L3,admin_units,located_in,Xã Hợp Tiến,Location:Commune,Tỉnh Thanh Hóa,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+7b50e3f17c9a,L3,admin_units,located_in,Xã Tuệ Tĩnh,Location:Commune,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+e71f6043f95b,L3,admin_units,located_in,Thị trấn Kông Chro,Location:Commune,Huyện Kông Chro,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+4c1ee68661e2,L3,admin_units,located_in,Phường Long Biên,Location:Commune,Quận Long Biên,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3606fb9b4ac6,L3,admin_units,located_in,Tỉnh Sơn La,Location:Province,Việt Nam,Location:Country,0.95,,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+4257098e2c1b,L3,admin_units,located_in,Xã Trung Sơn,Location:Commune,Tỉnh Phú Thọ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+ecd47ad8c42a,L3,admin_units,located_in,Thị trấn Dầu Giây,Location:Commune,Tỉnh Đồng Nai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+e1503b97e6e4,L3,admin_units,located_in,Phường Hồng An,Location:Commune,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+86bdfe55ff79,L3,admin_units,located_in,Huyện Cẩm Khê,Location:District,Tỉnh Phú Thọ,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+db379ac5b2e8,L3,admin_units,located_in,Phường 1,Location:Commune,Quận 11,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+1542d0dbc2dc,L3,admin_units,located_in,Thị trấn Mường Lát,Location:Commune,Huyện Mường Lát,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+2fe08f56c538,L3,admin_units,located_in,Thị trấn Sa Thầy,Location:Commune,Huyện Sa Thầy,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+3f04b8ea47f8,L3,admin_units,located_in,Xã Đắk Kơ Ning,Location:Commune,Huyện Kông Chro,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+2a188aadc2b5,L3,admin_units,located_in,Xã Vĩnh Hải,Location:Commune,Thành phố Hải Phòng,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6714a0a1cc72,L3,admin_units,located_in,Huyện Sông Hinh,Location:District,Tỉnh Phú Yên,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+ddef7dce1346,L3,admin_units,located_in,Phường Ninh Thủy,Location:Commune,Thị xã Ninh Hòa,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+b819b9677195,L3,admin_units,located_in,Thị trấn Ba Tơ,Location:Commune,Tỉnh Quảng Ngãi,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+6eed994c1c11,L3,admin_units,located_in,Thị trấn Tiểu Cần,Location:Commune,Tỉnh Vĩnh Long,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+dce44cea04cb,L3,admin_units,located_in,Thành phố Gò Công,Location:District,Tỉnh Tiền Giang,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+7aaef9d12451,L3,admin_units,located_in,Thị trấn Thạnh Hóa,Location:Commune,Huyện Thạnh Hóa,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+39108febd623,L3,admin_units,located_in,Thị trấn Bình Gia,Location:Commune,Tỉnh Lạng Sơn,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+ce6efbba0204,L3,admin_units,located_in,Xã Duy Trinh,Location:Commune,Huyện Duy Xuyên,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+867f563500c1,L3,admin_units,located_in,Thị trấn Trần Đề,Location:Commune,Thành phố Cần Thơ,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+da1a8f5ef82e,L3,admin_units,located_in,Xã Châu Đình,Location:Commune,Huyện Quỳ Hợp,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+130d1e26ab9d,L3,admin_units,located_in,Xã Tân Minh,Location:Commune,Huyện Đà Bắc,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+9db1df1de0ef,L3,admin_units,located_in,Xã Cà Ná,Location:Commune,Tỉnh Khánh Hòa,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+035f9c93b37d,L3,admin_units,located_in,Phường Đông Ngạc,Location:Commune,Thành phố Hà Nội,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+37d611546cb0,L3,admin_units,located_in,Xã Song Phú,Location:Commune,Tỉnh Vĩnh Long,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+e3bc0bacb2b5,L3,admin_units,located_in,Xã Cầu Khởi,Location:Commune,Huyện Dương Minh Châu,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+1b4849711ac5,L3,admin_units,located_in,Xã Nậm Có,Location:Commune,Huyện Mù Căng Chải,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+f22c2062628a,L3,admin_units,located_in,Xã Đức Đồng,Location:Commune,Huyện Đức Thọ,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+1d5644c2a6af,L3,admin_units,located_in,Xã Triệu Trạch,Location:Commune,Huyện Triệu Phong,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+fdfddaf8501a,L3,admin_units,located_in,Thị xã La Gi,Location:District,Tỉnh Bình Thuận,Location:Province,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+39789c16f212,L3,admin_units,located_in,Thị trấn Yên Bình,Location:Commune,Tỉnh Lào Cai,Location:Province,0.95,2025-07-01,,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+00080891d3d0,L3,admin_units,located_in,Xã Phú An,Location:Commune,Thành phố Bến Cát,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức
+38c79afe5463,L3,admin_units,located_in,Xã Bình Thành,Location:Commune,Huyện Định Hóa,Location:District,0.95,,2025-07-01,provinces.open-api.vn; NQ 202/2025/QH15,1,danh mục chính thức

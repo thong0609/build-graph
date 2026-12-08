@@ -1,0 +1,6 @@
+data/
+runs/
+*.json
+*.jsonl
+**/__pycache__/
+.git/

@@ -1,0 +1,251 @@
+# Quy tắc bước 4: nhận diện địa danh (gazetteer), gộp thực thể mức 2 (resolve), tạo quan hệ theo lớp (extract_relations).
+# Lớp (method): L0 taxonomy | L1 luật trên tên | L2 trường có sẵn / bảng tra | L3 nguồn ngoài (danh mục ĐVHC) | L4 suy luận luật
+# Sửa quy tắc ở đây rồi chạy lại:  python run_pipeline.py --stages admin_units,resolve,extract_relations
+
+# ============================================================== địa danh (L3)
+admin:
+  units_pre2025: config/admin_units/units_pre2025.csv      # tools/fetch_admin_units.py
+  units_2025: config/admin_units/units_2025.csv
+  merger: config/admin_units/province_merger_2025.yaml
+  country: "Việt Nam"
+  # Đơn vị đưa vào graph: all = toàn bộ danh mục; referenced = chỉ đơn vị được entity nhắc tới (và cấp trên của nó)
+  include: { Province: all, District: all, Commune: referenced }
+  # Tên gọi khác của tỉnh (khớp không cần tiền tố "tỉnh/thành phố")
+  province_aliases:
+    "Thành phố Hồ Chí Minh": ["TP.HCM", "TPHCM", "TP HCM", "HCM", "HCMC", "Sài Gòn", "TP. Hồ Chí Minh", "TP Hồ Chí Minh"]
+    "Thành phố Hà Nội": ["HN", "Thủ đô Hà Nội"]
+    "Thành phố Huế": ["Thừa Thiên Huế", "Thừa Thiên - Huế", "Huế", "TT-Huế", "TT Huế"]
+    "Tỉnh Bà Rịa - Vũng Tàu": ["BR-VT", "Bà Rịa Vũng Tàu", "Vũng Tàu"]
+    "Tỉnh Đắk Lắk": ["Đắc Lắc", "Daklak", "Đăk Lăk"]
+    "Tỉnh Đắk Nông": ["Đắc Nông", "Đăk Nông"]
+  # Tên tỉnh/huyện trùng từ thông dụng hoặc tên riêng khác -> chỉ nhận khi có tiền tố hoặc nằm trong ngoặc / cuối tên
+  # Biến thể chính tả theo từng token (văn bản hay viết "Đăk", danh mục ghi "Đắk")
+  spelling_variants: [["đăk", "đắk"], ["lăk", "lắk"]]
+  ambiguous_bare: ["Hòa Bình", "Thái Bình", "Tân Phú", "Hà Nam", "Long An", "Bình Minh", "An Bình", "Phú Hòa", "Điện Biên Phủ"]
+  # Tên đơn vị trùng tên người / danh từ chung -> CHỈ nhận khi có tiền tố ("TP. Hồ Chí Minh", "quận Hai Bà Trưng")
+  prefix_only: ["Hồ Chí Minh", "Hai Bà Trưng", "Ngô Quyền", "Lê Chân", "Hồng Bàng", "Quang Trung", "Thống Nhất",
+                "Độc Lập", "Trần Văn Thời", "Lý Nhân", "Phan Rang", "Tháp Chàm", "Lê Lợi", "Nguyễn Huệ"]
+  regions:   # Location:Region — khớp không phân biệt hoa thường, ưu tiên cụm dài
+    - "Bắc Bộ"
+    - "Trung Bộ"
+    - "Nam Bộ"
+    - "Tây Nguyên"
+    - "Tây Bắc"
+    - "Đông Bắc"
+    - "Đồng bằng sông Hồng"
+    - "Đồng bằng sông Cửu Long"
+    - "Miền Bắc"
+    - "Miền Trung"
+    - "Miền Nam"
+    - "Bắc Trung Bộ"
+    - "Nam Trung Bộ"
+    - "Duyên hải Nam Trung Bộ"
+    - "Đông Nam Bộ"
+    - "Tây Nam Bộ"
+    - "Miền Trung - Tây Nguyên"
+
+# ============================================================== gộp thực thể mức 2
+resolve:
+  # Bỏ năm khỏi khóa với các loại sự kiện chỉ xảy ra một lần (năm chỉ là chú thích)
+  strip_year_subtypes: [Battle, MilitaryCampaign, War, Uprising, MilitaryConflict]
+  # Node type nhóm ứng viên gộp theo khóa KHÔNG có năm; năm giao nhau -> gộp, năm khác nhau -> tách (by_years)
+  # (vd "SEA Games 31 (Việt Nam 2021/2022)" + "SEA Games 31 (VN đăng cai 2022)" là một; "Hoa hậu VN 2020" ≠ "... 2022")
+  group_without_years: [Event]
+  # Ngoặc chứa các từ này là một phần của tên (không bỏ): (cũ), (mới), (cơ sở 2)...
+  keep_paren_regex: "\\b(cũ|mới|cơ sở|cs)\\b"
+  # Thay thế thêm cho khóa so khớp (sau cleaning.normalize.replacements)
+  replacements:
+    - ["kh&kt", "khoa học và kỹ thuật"]
+    - ["khkt", "khoa học và kỹ thuật"]
+    - ["mttq", "mặt trận tổ quốc"]
+    - ["lhpn", "liên hiệp phụ nữ"]
+    - ["tdtt", "thể dục thể thao"]
+    - ["llvtnd", "lực lượng vũ trang nhân dân"]
+    - ["\\bđh\\b", "đại học"]
+    - ["\\bbv\\b", "bệnh viện"]
+    - ["\\btp\\.?\\s*", "thành phố "]
+  # Bỏ từ viết tắt IN HOA ở cuối tên khi phần còn lại kết thúc bằng "Việt Nam" hoặc tên tỉnh
+  # (vd "Hội Chữ thập đỏ Việt Nam VRC" -> alias "VRC"); không bỏ số La Mã, không bỏ nếu đứng sau dấu " - "
+  strip_trailing_acronym: true
+  # Ngoặc nêu cơ quan chủ quản: hai bản cùng tên nhưng ngoặc khác nhau -> KHÔNG gộp
+  # (vd "Cục Tài chính (Bộ Công an)" ≠ "Cục Tài chính (Bộ Quốc phòng)")
+  distinguishing_paren_regex: "^(bộ|sở|tổng cục|cục|viện|trường|đại học|đh|học viện|bệnh viện|quân khu|quân chủng|binh chủng|quân đoàn|sư đoàn|tỉnh|thành phố)\\b"
+  min_key_tokens: 2
+
+# ============================================================== quan hệ
+relations:
+  # "Việt Nam" là địa danh DUY NHẤT trong tên -> scope: thuộc tính scope = national (không tạo cạnh tới quốc gia);
+  # edge: tạo cạnh located_in/held_in/applies_to -> Việt Nam như các địa danh khác
+  country_mention: scope
+  # provenance của cạnh theo lớp (thuộc tính bắt buộc theo ontology); "inference" -> "inference:<rule>"
+  provenance: { L0: taxonomy, L1: name, L2: "table:channels", L3: "https://provinces.open-api.vn; NQ 202/2025/QH15", L4: inference }
+  confidence:           # mặc định theo cách tạo; quy tắc có thể ghi đè
+    L0: 1.0
+    L1_prefixed: 0.9     # địa danh có tiền tố tỉnh/huyện/xã
+    L1_bare: 0.75        # địa danh không tiền tố
+    L1: 0.8
+    L3: 0.95
+    L4: 0.75
+
+  # Quan hệ địa lý tạo từ địa danh trong tên, theo node type (subtype ghi đè type)
+  location_relation:
+    Organization: located_in
+    Facility: located_in
+    Project: located_in
+    Award: applies_to
+    Event: held_in
+    Event:Disaster: affected
+    Event:Epidemic: affected
+    Event:War: affected
+    Event:MilitaryCampaign: affected
+    Event:Uprising: affected
+    Event:MilitaryConflict: affected
+
+  # Dấu hiệu kỳ cụ thể trong tên sự kiện -> edition_of (bỏ dấu hiệu = tên chuỗi)
+  edition_markers:
+    - "\\b[Ll]ần\\s+thứ\\s+(?P<num>[IVXLC]+|\\d+|nhất|hai|ba)\\b"
+    - "\\b[Ll]ần\\s+(?P<num>[IVXLC]+|\\d+)\\b"
+    - "\\b[Nn]ăm\\s+thứ\\s+(?P<num>\\d+)\\b"
+    - "\\b(?:[Mm]ùa|[Ss]eason|[Kk]ỳ)\\s+(?P<num>\\d+)\\b"
+    - "\\b[Kk]hóa\\s+(?P<num>[IVXLC]+|\\d+)\\b"
+    - "\\b(?:[Nn]ăm\\s+)?(?:1\\d{3}|20\\d{2})(?:\\s*[-–/]\\s*(?:1\\d{3}|20\\d{2}|\\d{2}))?\\b"
+    - "\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b"
+  derive_series_min_editions: 2      # >= N kỳ cùng tên chuỗi mà chưa có node chuỗi -> tạo node chuỗi (L4)
+
+  # sub_event_of: tên sự kiện con chứa tên sự kiện lớn
+  sub_event:
+    # node War chỉ làm cha theo khoảng năm khi tên là một cuộc chiến (loại phong trào bị xếp nhầm loại War, vd Xô viết Nghệ Tĩnh)
+    war_name_regex: "^(ba lần |cuộc )?(chiến tranh|kháng chiến|cuộc chiến)"
+    parent_min_tokens: 2
+    # chuỗi con -> chuỗi cha (edition_of, rule nested_series_in_name): cùng subtype, và các từ ĐỨNG TRƯỚC tên chuỗi cha
+    # chỉ được là từ loại sự kiện (vd "Cuộc thi Miss Grand Vietnam Sen Vàng"); chặn "Siêu mẫu nhí" -> "Mẫu nhí"
+    nested_series_prefix_words: [cuộc, thi, lễ, trao, giải, hội, nghị, diễn, đàn, đại, nhạc, hòa, liên, hoan, chương, trình,
+                                 gala, show, đêm, festival, triển, lãm, chợ, ngày, tuần, kỳ, mùa, the]
+    separators: [" - ", " – ", ": ", " tại ", " trong khuôn khổ ", " thuộc "]
+    battle_campaign_prefix: "Chiến dịch"     # Trận ... X -> Chiến dịch X
+    war_subtypes: [War]
+    war_children: [MilitaryCampaign, Battle, Uprising]
+
+  # Cấp trên – cấp dưới theo địa bàn (L4): <tiền tố> <đơn vị hành chính>
+  # stems: tiền tố theo cấp (Commune/District/Province); national: đơn vị trung ương (cấp trên của cấp tỉnh)
+  hierarchy:
+    - { stems: { all: "Công an" }, national: "Bộ Công an", subtype: SecurityForce }
+    - { stems: { all: "Viện kiểm sát nhân dân" }, national: "Viện kiểm sát nhân dân tối cao", subtype: GovernmentAgency }
+    - { stems: { all: "Tòa án nhân dân" }, national: "Tòa án nhân dân tối cao", subtype: GovernmentAgency }
+    - { stems: { all: "Bảo hiểm xã hội" }, national: "Bảo hiểm xã hội Việt Nam", subtype: GovernmentAgency }
+    - { stems: { all: "Kho bạc Nhà nước" }, national: "Kho bạc Nhà nước", subtype: GovernmentAgency }
+    - { stems: { all: "Ủy ban nhân dân" }, national: "Chính phủ", subtype: GovernmentAgency }
+    - { stems: { all: "Ủy ban Mặt trận Tổ quốc Việt Nam" }, national: "Ủy ban Trung ương Mặt trận Tổ quốc Việt Nam", subtype: SocialOrganization }
+    - { stems: { all: "Hội Liên hiệp Phụ nữ" }, national: "Hội Liên hiệp Phụ nữ Việt Nam", subtype: SocialOrganization }
+    - { stems: { all: "Hội Nông dân" }, national: "Hội Nông dân Việt Nam", subtype: SocialOrganization }
+    - { stems: { all: "Hội Cựu chiến binh" }, national: "Hội Cựu chiến binh Việt Nam", subtype: SocialOrganization }
+    - { stems: { all: "Hội Chữ thập đỏ" }, national: "Hội Chữ thập đỏ Việt Nam", subtype: SocialOrganization }
+    - { stems: { all: "Liên đoàn Lao động" }, national: "Tổng Liên đoàn Lao động Việt Nam", subtype: SocialOrganization }
+    - { stems: { District: "Trung tâm Y tế", Province: "Sở Y tế" }, national: "Bộ Y tế", subtype: GovernmentAgency, child_subtype: HealthcareOrganization }
+    - { stems: { District: "Chi cục Thuế", Province: "Cục Thuế" }, national: "Tổng cục Thuế", subtype: GovernmentAgency }
+    - { stems: { District: "Chi cục Thi hành án dân sự", Province: "Cục Thi hành án dân sự" }, national: "Tổng cục Thi hành án dân sự", subtype: GovernmentAgency }
+    - { stems: { Province: "Bộ Chỉ huy Quân sự" }, national: "Bộ Quốc phòng", subtype: SecurityForce }
+    - { stems: { Province: "Bộ Chỉ huy Bộ đội Biên phòng" }, national: "Bộ Tư lệnh Bộ đội Biên phòng", subtype: SecurityForce }
+    - { stems: { all: "Liên hiệp các Hội Khoa học và Kỹ thuật" }, national: "Liên hiệp các Hội Khoa học và Kỹ thuật Việt Nam", subtype: SocialOrganization, relation: member_of, levels: [Province] }
+
+  # Đơn vị con: "<từ chỉ đơn vị> ... <tên tổ chức cha>"  -> part_of (Org) / operated_by (Facility)
+  unit_words: ["Khoa", "Phòng", "Trung tâm", "Ban", "Nhà tạm giữ", "Trại tạm giam", "Đội", "Chi cục", "Chi nhánh",
+               "Văn phòng", "Phân viện", "Phân hiệu", "Cơ sở", "Đồn", "Tiểu đoàn", "Trung đoàn", "Sư đoàn", "Lữ đoàn",
+               "Viện", "Thư viện", "Bảo tàng", "Trường", "Chi hội", "Đoàn", "Câu lạc bộ", "CLB", "Bệnh viện", "Nhà văn hóa",
+               "Ký túc xá", "Nhà khách", "Tạp chí", "Báo", "Kênh", "Đài"]
+  min_parent_tokens: 3
+  # Phần "cha" bắt đầu bằng các từ này + tên riêng (viết hoa) mà chưa có node -> tạo Facility (derived) rồi nối
+  # (vd "Thư viện Bảo tàng Dân tộc học Việt Nam" -> part_of "Bảo tàng Dân tộc học Việt Nam";
+  #      "Đội Thủ tục Hải quan cảng Cái Mép" -> based_at "Cảng Cái Mép")
+  parent_facility_heads: { "Bảo tàng": Museum, "Thư viện": Library, "Nhà hát": Theatre, "Vườn quốc gia": Zoo,
+                           "Cảng hàng không": TransportHub, "Sân bay": TransportHub, "Cảng": TransportHub,
+                           "Cửa khẩu": TransportHub, "Ga": TransportHub, "Nhà tù": HistoricSite, "Khu di tích": HistoricSite,
+                           "Đình": ReligiousSite, "Chùa": ReligiousSite, "Đền": ReligiousSite, "Nhà thờ": ReligiousSite,
+                           "Sân vận động": SportsFacility, "Nhà thi đấu": SportsFacility, "Công viên": Park }
+
+  # Cấp trên theo mẫu tên + địa bàn của entity (L4). scope: Province = entity ở cấp tỉnh; District = cấp huyện (xã -> huyện);
+  # ProvinceOf = lấy tỉnh chứa địa bàn. {unit} = địa bàn ("tỉnh Bạc Liêu"), {province} = tỉnh chứa địa bàn.
+  parent_templates:
+    - { name: department_to_ppc, match: "^Sở ", scope: Province, parent: "Ủy ban nhân dân {unit}" }
+    - { name: high_school_to_doet, match: "^Trường (THPT|Trung học phổ thông|PTDTNT THPT|Phổ thông Dân tộc nội trú THPT|PTDTNT tỉnh|Phổ thông Dân tộc nội trú tỉnh)", scope: ProvinceOf, parent: "Sở Giáo dục và Đào tạo {province}" }
+    - { name: district_unit_to_dpc, match: "^(Phòng |Trung tâm Văn hóa|Trung tâm Dịch vụ|Đài Truyền thanh|Ban Quản lý dự án)", scope: District, parent: "Ủy ban nhân dân {unit}" }
+    # thiết chế văn hóa - thể thao cấp tỉnh ("Thư viện tỉnh X", "Bảo tàng tỉnh X", "Đoàn Nghệ thuật tỉnh X") -> Sở VHTTDL tỉnh X
+    - { name: provincial_culture_to_dcst, match: "^(Thư viện|Bảo tàng|Nhà hát|Đoàn Nghệ thuật|Đoàn Ca múa|Đoàn Ca múa nhạc|Trung tâm Văn hóa|Trung tâm Văn hóa - Điện ảnh|Trung tâm Huấn luyện và Thi đấu|Trung tâm Phát hành phim)\\b.*\\b(tỉnh|thành phố)\\s", scope: Province, parent: "Sở Văn hóa, Thể thao và Du lịch {province}" }
+
+  # Kênh truyền hình -> đài (L2, bảng tra)
+  channels:
+    "\\bVTV\\d*\\b|\\bVTV Cần Thơ\\b": "Đài Truyền hình Việt Nam"
+    "\\bHTV\\d*\\b|\\bHTVC\\b": "Đài Truyền hình Thành phố Hồ Chí Minh"
+    "\\bVTC\\d*\\b(?!\\s+(Academy|Game|Online|Mobile|Intecom|Pay))": "Đài Truyền hình KTS VTC"
+    "\\bTHVL\\d*\\b": "Đài Phát thanh và Truyền hình Vĩnh Long"
+    "\\bHanoi ?TV\\b|\\bH1\\b|\\bH2\\b": "Đài Phát thanh và Truyền hình Hà Nội"
+    "\\bANTV\\b": "Truyền hình Công an nhân dân"
+    "\\bQPVN\\b": "Truyền hình Quốc phòng Việt Nam"
+    "\\bVOV\\d*\\b|\\bVOVTV\\b": "Đài Tiếng nói Việt Nam"
+
+  # Lễ khánh thành/khởi công ... X -> inaugurates X (stage)
+  inaugurate:
+    pattern: "(?i)^(?:Lễ\\s+)?(?P<verb>khánh thành|khởi công|thông xe|động thổ|hợp long|cắt băng khánh thành|đặt đá|khai trương)\\s+(?:và\\s+\\w+\\s+)?(?P<target>.+)$"
+    stage: { "khởi công": start, "động thổ": start, "đặt đá": start, "hợp long": milestone }   # còn lại: completion
+    facility_words: { "Bảo tàng": Museum, "Thư viện": Library, "Sân vận động": SportsFacility, "Nhà thi đấu": SportsFacility,
+                      "Cung thể thao": SportsFacility, "Nhà hát": Theatre, "Công viên": Park, "Trung tâm Văn hóa": CulturalCenter,
+                      "Cung Văn hóa": CulturalCenter, "Nhà văn hóa": CulturalCenter, "Tượng đài": HistoricSite, "Khu di tích": HistoricSite,
+                      "Đền": ReligiousSite, "Chùa": ReligiousSite, "Nhà thờ": ReligiousSite, "Thánh đường": ReligiousSite }
+    infrastructure_words: ["Cầu", "Cao tốc", "Đường", "Quốc lộ", "Tuyến", "Sân bay", "Cảng", "Hầm", "Đập", "Hồ chứa", "Thủy điện",
+                           "Nhà máy", "Metro", "Đường sắt", "Nút giao", "Khu công nghiệp", "Trạm", "Kênh", "Đường dây", "Bến"]
+
+  # Lễ kỷ niệm / tưởng niệm / giỗ X -> commemorates X
+  commemorate:
+    pattern: "(?i)^(?:Lễ\\s+|Lễ hội\\s+)?(?:kỷ niệm|tưởng niệm|giỗ|lễ giỗ|tri ân)\\s+(?:\\d+\\s+năm\\s+)?(?:ngày\\s+)?(?P<target>.+)$"
+    event_prefixes: ["Chiến dịch ", "Trận ", "Khởi nghĩa ", ""]   # "Chiến thắng X" -> ưu tiên node "Chiến dịch X"
+    strip_words: ["Chiến thắng", "chiến thắng", "Ngày", "ngày", "Anh hùng dân tộc", "anh hùng dân tộc", "danh nhân", "Danh nhân"]
+    person_max_tokens: 4
+    person_block: ["tổ", "Tổ", "nghề", "liệt sĩ", "các", "đồng bào"]
+
+  # Chiến dịch cứu trợ / biểu tình -> responds_to sự kiện được nhắc
+  responds_to:
+    sources: [Campaign, Protest]
+    targets: [Disaster, Epidemic]
+    cues: ["bão", "lũ", "lũ lụt", "dịch", "sự cố", "vụ", "phản đối", "sạt lở", "động đất", "cháy", "hạn hán", "xâm nhập mặn"]
+    max_targets: 4        # nhiều node cùng tên + cùng năm (bản trùng chưa gộp) -> nối tối đa ngần này; nhiều hơn -> bỏ qua
+
+  # Lan truyền từ sự kiện con (sub_event_of) lên sự kiện cha (L4)
+  propagate:
+    broadcast_parent_subtypes: [TVProgram, CulturalEvent, SportsEvent]
+    affected_parent_subtypes: [Disaster, Epidemic]
+    affected_max: 10
+
+  # Lễ trao giải X -> presents_award X
+  presents_award:
+    pattern: "(?i)^(?:Lễ\\s+)?(?:trao|công bố|vinh danh|trao tặng)\\s+(?:giải thưởng|giải|danh hiệu)?\\s*(?P<target>.+)$"
+
+  # Tên sự kiện chứa nguyên tên một tổ chức -> organized_by (độ tin cậy thấp hơn)
+  organized_by:
+    min_org_tokens: 3
+    event_subtypes: [Conference, Exhibition, Competition, SportsEvent, CulturalEvent, PoliticalEvent, Campaign, Ceremony, Festival, Exam, CommercialEvent]
+    confidence: 0.7
+    # tên tổ chức phải mở đầu bằng một trong các từ này (tránh bắt nhầm địa danh / tên câu lạc bộ bóng đá)
+    org_heads: ["Hội", "Hiệp hội", "Liên hiệp", "Liên đoàn", "Tổng liên đoàn", "Sở", "Bộ", "Ủy ban", "Cục", "Tổng cục", "Ban",
+                "Viện", "Học viện", "Trường", "Đại học", "Bệnh viện", "Trung tâm", "Đài", "Báo", "Tạp chí", "Quỹ", "Đoàn",
+                "Tỉnh đoàn", "Thành đoàn", "Đảng bộ", "Quốc hội", "Hội đồng", "Văn phòng", "Tập đoàn", "Tổng công ty", "Công an",
+                "Bộ Tư lệnh", "Quân khu", "Mặt trận", "Thư viện", "Bảo tàng", "Nhà hát", "Câu lạc bộ"]
+    # mẫu người tổ chức theo loại sự kiện + địa bàn (L4); {unit}/{province} như parent_templates
+    templates:
+      - { name: grade10_exam, match: "(?i)tuyển sinh (vào )?lớp 10|thi tốt nghiệp THPT", organizer: "Sở Giáo dục và Đào tạo {province}" }
+      - { name: national_assembly_session, match: "(?i)^Kỳ họp .*Quốc hội", organizer: "Quốc hội" }
+      - { name: people_council_session, match: "(?i)^Kỳ họp .*(HĐND|Hội đồng nhân dân)", organizer: "Hội đồng nhân dân {unit}" }
+      - { name: party_congress_local, match: "(?i)^Đại hội (đại biểu )?Đảng bộ", organizer: "Đảng bộ {unit}", subtype: SocialOrganization }
+
+  # Địa điểm có tên riêng trong tên sự kiện: <từ đầu> + các chữ viết hoa liền sau
+  named_places:
+    sites: { "Đền thờ": ReligiousSite, "Đền tháp": HistoricSite, "Đền": ReligiousSite, "Chùa": ReligiousSite, "Đình": ReligiousSite,
+             "Miếu": ReligiousSite, "Phủ": ReligiousSite, "Nhà thờ": ReligiousSite, "Thánh thất": ReligiousSite,
+             "Thánh địa": HistoricSite, "Lăng": HistoricSite, "Tháp": HistoricSite, "Thành cổ": HistoricSite, "Khu di tích": HistoricSite }
+    natural_features: ["Sông", "Hồ", "Núi", "Vịnh", "Đèo", "Đảo", "Quần đảo", "Biển", "Suối", "Thác", "Hang", "Động", "Cửa biển", "Đầm", "Phá"]
+    # từ chỉ tính là tên địa danh khi viết hoa ("môi trường biển Formosa" không phải "Biển Formosa")
+    natural_features_capital_only: ["Biển"]
+    block: ["Hồ Chí Minh", "Chí Minh", "Phủ Chủ tịch", "Đảo Quốc", "Núi Rừng"]
+    # từ đầu dễ nằm trong từ ghép / tên người ("Gia Đình", "Vũ Đình Tuấn", "Đồng Tháp", "Chính phủ", "Văn Miếu", "Bằng Lăng"):
+    # chỉ nhận khi từ đứng trước KHÔNG viết hoa, và tên có >= 2 chữ hoa (trừ khi đứng ngay sau "lễ"/"hội": "Lễ hội Phủ Dầy")
+    ambiguous_site_heads: ["Đình", "Tháp", "Lăng", "Phủ", "Miếu"]
+    ambiguous_single_cap_after: ["lễ", "hội"]

@@ -1,0 +1,37 @@
+# Sắp xếp đơn vị hành chính cấp tỉnh 2025 (Nghị quyết 202/2025/QH15, hiệu lực 1/7/2025): 63 -> 34 tỉnh/thành.
+# old -> new: tỉnh cũ (tên đầy đủ như trong units_pre2025.csv) -> tỉnh mới (tên trong units_2025.csv).
+# Tỉnh mới mang tên một tỉnh cũ được coi là cùng node (tiếp tục tồn tại); các tỉnh còn lại -merged_into-> tỉnh mới.
+effective_date: "2025-07-01"
+mergers:
+  "Tỉnh Hà Giang": "Tỉnh Tuyên Quang"
+  "Tỉnh Yên Bái": "Tỉnh Lào Cai"
+  "Tỉnh Bắc Kạn": "Tỉnh Thái Nguyên"
+  "Tỉnh Vĩnh Phúc": "Tỉnh Phú Thọ"
+  "Tỉnh Hoà Bình": "Tỉnh Phú Thọ"
+  "Tỉnh Bắc Giang": "Tỉnh Bắc Ninh"
+  "Tỉnh Thái Bình": "Tỉnh Hưng Yên"
+  "Tỉnh Hải Dương": "Thành phố Hải Phòng"
+  "Tỉnh Hà Nam": "Tỉnh Ninh Bình"
+  "Tỉnh Nam Định": "Tỉnh Ninh Bình"
+  "Tỉnh Quảng Bình": "Tỉnh Quảng Trị"
+  "Tỉnh Quảng Nam": "Thành phố Đà Nẵng"
+  "Tỉnh Kon Tum": "Tỉnh Quảng Ngãi"
+  "Tỉnh Bình Định": "Tỉnh Gia Lai"
+  "Tỉnh Ninh Thuận": "Tỉnh Khánh Hòa"
+  "Tỉnh Đắk Nông": "Tỉnh Lâm Đồng"
+  "Tỉnh Bình Thuận": "Tỉnh Lâm Đồng"
+  "Tỉnh Phú Yên": "Tỉnh Đắk Lắk"
+  "Tỉnh Bình Dương": "Thành phố Hồ Chí Minh"
+  "Tỉnh Bà Rịa - Vũng Tàu": "Thành phố Hồ Chí Minh"
+  "Tỉnh Bình Phước": "Tỉnh Đồng Nai"
+  "Tỉnh Long An": "Tỉnh Tây Ninh"
+  "Tỉnh Sóc Trăng": "Thành phố Cần Thơ"
+  "Tỉnh Hậu Giang": "Thành phố Cần Thơ"
+  "Tỉnh Bến Tre": "Tỉnh Vĩnh Long"
+  "Tỉnh Trà Vinh": "Tỉnh Vĩnh Long"
+  "Tỉnh Tiền Giang": "Tỉnh Đồng Tháp"
+  "Tỉnh Bạc Liêu": "Tỉnh Cà Mau"
+  "Tỉnh Kiên Giang": "Tỉnh An Giang"
+# Đổi tên / nâng cấp (không phải sáp nhập): old -> new, kèm ngày hiệu lực
+renames:
+  "Tỉnh Thừa Thiên Huế": { new: "Thành phố Huế", date: "2025-01-01" }
