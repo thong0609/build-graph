@@ -9,8 +9,8 @@ Pipeline xây dựng Knowledge Graph từ file entity. Pipeline **chạy lại �
 | Graph Ontology Document | [docs/ontology.md](docs/ontology.md) (sinh từ [config/ontology.yaml](config/ontology.yaml)); mục 7: lý do chọn Neo4j và cách lưu ontology trong DB |
 | Graph Query Scope Document | [docs/query_scope.md](docs/query_scope.md) (sinh từ [config/queries.yaml](config/queries.yaml)) |
 | Graph Ingestion Source Code (Docker) | `kg/`, `run_pipeline.py`, `Dockerfile`, `docker-compose.yml` |
-| Exported Graph Data (JSON) | `data/07_export/graph.json` + bản nén `graph.json.gz` (≈ 87 MB / 13 MB), sinh bởi stage `export`; không đưa vào git, bản nén đính kèm ở mục Releases của repo |
-| Demo & Evaluation Report | [docs/evaluation_report.md](docs/evaluation_report.md) |
+| Exported Graph Data (JSON) | `data/07_export/graph.json` + bản nén `graph.json.gz` (≈ 89 MB / 13 MB), sinh bởi stage `export`; không đưa vào git, bản nén đính kèm ở mục Releases của repo |
+| Demo & Evaluation Report | [docs/evaluation_report.md](docs/evaluation_report.md); web demo ingest + truy vấn: `web/` (mục Web demo bên dưới) |
 
 ## Dữ liệu đầu vào
 
@@ -43,6 +43,37 @@ Chỉ pipeline, không Neo4j (thư mục dự án được mount vào `/app/work
 docker build -t kg-pipeline .
 docker run --rm -v "$PWD:/app/workspace" kg-pipeline --config workspace/config/pipeline.yaml --stages split_domain,clean,map_nodes,resolve,extract_relations,validate,stats,ontology_doc,query_scope
 ```
+
+## Web demo (ingest + truy vấn graph)
+
+```bash
+python -m uvicorn web.app:app --port 8000      # http://localhost:8000 (cần Neo4j đang chạy)
+docker compose up -d web                       # hoặc chạy trong container cùng Neo4j
+```
+
+Tài khoản và quyền ở [config/web.yaml](config/web.yaml). Mật khẩu mặc định chỉ dùng cho POC; đổi bằng `WEB_PASSWORD_ADMIN`, `WEB_PASSWORD_USER`.
+
+| Màn hình | Role | Nội dung |
+|---|---|---|
+| Tổng quan | user, admin | Số liệu qua từng stage (lấy từ `runs/*/summary.json`), độ chính xác theo tầng bóc, số node / cạnh đang có trong Neo4j |
+| Ingest dữ liệu | admin | Tải file mới (kiểm tra định dạng, đếm bản ghi mới / cập nhật), chọn stage, chạy pipeline, theo dõi từng stage và log trực tiếp |
+| Truy vết entity | admin | Theo 1 entity từ bản ghi gốc qua split → clean → map → resolve → bóc quan hệ → validate → Neo4j (gộp ở đâu, bị loại vì sao, cạnh nào được bóc) |
+| Lịch sử chạy | admin | Các lần chạy, thời gian từng stage, thay đổi so với lần trước |
+| Khám phá graph | user, admin | Tìm theo tên / tên gọi khác (full-text index), vẽ lân cận, bấm đúp để mở rộng |
+| Câu hỏi mẫu | user, admin | 31 câu hỏi của [config/queries.yaml](config/queries.yaml), sửa tham số rồi chạy, đối chiếu đáp án kỳ vọng |
+| Cypher console | admin | Cypher tùy ý, xem dạng graph hoặc bảng; chạy trong transaction chỉ đọc nên Neo4j từ chối mọi lệnh ghi |
+
+Web chỉ đọc Neo4j. Graph chỉ thay đổi qua stage `ingest` của pipeline. Mỗi lúc chỉ chạy được 1 pipeline từ web.
+
+Kịch bản demo gợi ý (role admin):
+
+1. **Tổng quan**: 98k entity đầu vào → 85k node / 156k cạnh trong Neo4j; độ chính xác từng tầng bóc.
+2. **Ingest**: tải [demo/sample_new_entities.jsonl](demo/sample_new_entities.jsonl) (4 entity mới + 1 entity cập nhật thêm tên gọi khác; 1 entity mới trùng tên với entity sẵn có để minh họa gộp bản trùng), chọn “Toàn bộ pipeline”, chạy (≈ 5 phút) và xem từng stage. Kết quả hiện số entity mới / đổi và nút mở entity vừa nạp trong graph.
+3. **Truy vết**: chọn các ví dụ (đi thẳng vào graph, gộp ở clean, gộp ở resolve, danh hiệu → cạnh, bị loại, thuộc domain khác).
+4. **Câu hỏi mẫu**: chạy Q01 (multi-hop qua cây hành chính), Q05 (cây trực thuộc), Q11 (chuỗi sự kiện); bấm tên trong kết quả để mở trong graph.
+5. **Cypher console**: chạy các ví dụ có sẵn và thử một lệnh ghi để thấy bị từ chối.
+
+File tải lên chỉ là đầu vào **của lần chạy đó**. Lần chạy sau không chọn lại file thì các entity đó bị gỡ khỏi graph (prune). Muốn giữ lâu dài thì thêm file vào `inputs` trong `config/pipeline.yaml`.
 
 ## Thêm / cập nhật dữ liệu
 
@@ -81,7 +112,7 @@ Sau khi sửa ontology/mapping, kiểm tra nhất quán: `python -m kg.ontology`
 | `stats` | `02_clean/entities.jsonl` → `runs/<thời gian>/summary.json`, `data/state/snapshot.json` | Thống kê và so sánh với lần chạy trước |
 | `ontology_doc` | `ontology.yaml` + `03_nodes` → `docs/ontology.md` | Sinh Graph Ontology Document (không sửa tay) |
 | `query_scope` | `queries.yaml` + `ontology.yaml` + `03_nodes` + gold set → `docs/query_scope.md` | Lint câu hỏi theo ontology và dữ liệu (dừng nếu lỗi), sinh Graph Query Scope Document và bảng ưu tiên quan hệ cho bước 4 |
-| `ingest` | `06_validated` → Neo4j | Ghi graph: ràng buộc unique `(:Entity {id})`, index tên + full-text `entity_names` (name, aliases). `MERGE` theo id nên chạy lại không sinh bản sao; `SET` ghi đè thuộc tính và label cho khớp lần chạy mới; `prune_stale` xóa node/cạnh không còn trong output (entity bị xóa/gộp). Label = `:Entity` + node_type + subtype, kiểu quan hệ = tên ontology viết HOA. Cuối stage đối chiếu số node/cạnh trong DB với output |
+| `ingest` | `06_validated` → Neo4j | Ghi graph: ràng buộc unique `(:Entity {id})`, index tên, index `name_key` (tên bỏ dấu, viết thường; kèm `alias_keys`) và full-text `entity_names` (name, aliases; analyzer `standard-folding`, không phân biệt dấu/hoa thường). `MERGE` theo id nên chạy lại không sinh bản sao; `SET` ghi đè thuộc tính và label cho khớp lần chạy mới; `prune_stale` xóa node/cạnh không còn trong output (entity bị xóa/gộp). Label = `:Entity` + node_type + subtype, kiểu quan hệ = tên ontology viết HOA. Cuối stage đối chiếu số node/cạnh trong DB với output |
 | `export` | Neo4j → `data/07_export/graph.json` | Đọc lại toàn bộ graph **từ Neo4j** (node, label, relationship, thuộc tính) và ghi JSON kèm `meta` (số lượng theo label/kiểu). Dừng nếu số lượng lệch với `06_validated`. `export.gzip: true` ghi thêm `graph.json.gz` |
 | `evaluate` | `06_validated` + Neo4j + `queries.yaml` + gold set + nhãn review → `docs/evaluation_report.md`, `data/08_eval/evaluation.json`, `docs/gold/*relation_eval.md`, `docs/review/er_sample.csv` | **Demo & Evaluation Report**: chạy mọi câu hỏi Query Scope trên Neo4j (đúng expect theo số bước 1/2/3+, kết quả mẫu của câu nhiều bước), độ phủ (% entity có quan hệ, bậc, thành phần liên thông), precision từng lớp (KTC Wilson), precision gộp thực thể (mẫu `er_sample.csv`, nhãn giữ qua các lần chạy), recall/precision so với gold và holdout, vi phạm ontology, kiểm tra Neo4j sau ingest (id trùng, lịch sử nạp từ `runs/`), thời gian từng stage và khả năng mở rộng, mức dùng LLM |
 

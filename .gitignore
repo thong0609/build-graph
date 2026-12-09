@@ -3,3 +3,4 @@ data/
 runs/
 *.json
 *.jsonl
+!demo/*.jsonl

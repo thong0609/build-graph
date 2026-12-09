@@ -2,6 +2,7 @@
 #   docker compose up -d neo4j                 # chỉ chạy Neo4j (http://localhost:7474, bolt://localhost:7687)
 #   docker compose run --rm pipeline           # chạy toàn bộ pipeline, ghi graph vào Neo4j, export JSON
 #   docker compose run --rm pipeline --config workspace/config/pipeline.yaml --stages ingest,export
+#   docker compose up -d web                   # web demo ingest + truy vấn: http://localhost:8000 (admin/admin123)
 # Mật khẩu đổi bằng biến môi trường NEO4J_PASSWORD (mặc định testpassword, chỉ dùng cho POC).
 services:
   neo4j:
@@ -35,6 +36,25 @@ services:
     volumes:
       - .:/app/workspace
     command: ["--config", "workspace/config/pipeline.yaml"]
+
+  web:
+    build: .
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-testpassword}
+      KG_BASE_DIR: /app/workspace          # config/, data/, runs/ lấy từ thư mục dự án mount vào
+      WEB_PASSWORD_ADMIN: ${WEB_PASSWORD_ADMIN:-admin123}
+      WEB_PASSWORD_USER: ${WEB_PASSWORD_USER:-user123}
+    volumes:
+      - .:/app/workspace
+    ports:
+      - "8000:8000"
+    entrypoint: ["python", "-m", "uvicorn", "web.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: []
 
 volumes:
   neo4j_data:

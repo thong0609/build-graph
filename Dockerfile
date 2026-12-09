@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY kg/ kg/
 COPY config/ config/
 COPY tools/ tools/
+COPY web/ web/
 COPY run_pipeline.py .
 
 # Dữ liệu đầu vào & kết quả mount từ ngoài vào:

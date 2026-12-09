@@ -1,2 +1,6 @@
 PyYAML>=6.0
 neo4j>=5.0        # chỉ cần cho tools/check_queries.py và bước ingest
+fastapi>=0.110    # web demo (web/)
+uvicorn>=0.29
+python-multipart>=0.0.9
+itsdangerous>=2.1

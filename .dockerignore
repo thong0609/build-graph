@@ -2,5 +2,6 @@ data/
 runs/
 *.json
 *.jsonl
+demo/
 **/__pycache__/
 .git/

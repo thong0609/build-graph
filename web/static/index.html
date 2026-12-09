@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge Graph · Xã hội & Sự kiện</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ============================================================ đăng nhập -->
+<section id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="brand-mark" aria-hidden="true">KG</div>
+    <h1>Knowledge Graph</h1>
+    <p class="muted">Domain Xã hội &amp; Sự kiện — demo ingest &amp; truy vấn</p>
+    <label>Tài khoản <input name="username" required autofocus value="admin"></label>
+    <label>Mật khẩu <input name="password" type="password" required></label>
+    <button class="btn primary" type="submit">Đăng nhập</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</section>
+
+<!-- ============================================================ ứng dụng -->
+<div id="app" class="app" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark sm" aria-hidden="true">KG</span>
+      <div><b>Knowledge Graph</b><small>Xã hội &amp; Sự kiện</small></div></div>
+    <nav id="nav">
+      <a data-view="overview" href="#overview">Tổng quan</a>
+      <div class="nav-group admin-only">Quản trị dữ liệu</div>
+      <a data-view="ingest" href="#ingest" class="admin-only">Ingest dữ liệu</a>
+      <a data-view="trace" href="#trace" class="admin-only">Truy vết entity</a>
+      <a data-view="runs" href="#runs" class="admin-only">Lịch sử chạy</a>
+      <div class="nav-group">Truy vấn graph</div>
+      <a data-view="explore" href="#explore">Khám phá graph</a>
+      <a data-view="queries" href="#queries">Câu hỏi mẫu</a>
+      <a data-view="console" href="#console" class="admin-only">Cypher console</a>
+    </nav>
+    <div class="who">
+      <div id="pipeline-pill" class="pill" hidden></div>
+      <div><b id="who-name"></b><span id="who-role" class="role"></span></div>
+      <button id="logout" class="btn ghost sm">Đăng xuất</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- ------------------------------------------------ tổng quan -->
+    <section class="view" id="view-overview">
+      <header class="view-head"><h2>Tổng quan</h2>
+        <p class="muted">Số liệu pipeline (lần chạy gần nhất của từng stage) và graph đang có trong Neo4j.</p></header>
+      <div id="ov-kpis" class="kpis"></div>
+      <div class="grid2">
+        <div class="card"><h3>Dữ liệu qua từng stage</h3><p class="muted sm">Từ entity thô tới graph trong Neo4j</p>
+          <div id="ov-funnel" class="bars"></div></div>
+        <div class="card"><h3>Độ chính xác quan hệ theo tầng bóc</h3>
+          <p class="muted sm">Mẫu 100 cạnh/tầng, gán nhãn tay · khoảng tin cậy 95%</p>
+          <div id="ov-precision" class="bars"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Node trong Neo4j theo loại</h3><div id="ov-nodes" class="bars"></div></div>
+        <div class="card"><h3>Cạnh trong Neo4j theo quan hệ</h3><div id="ov-rels" class="bars"></div></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ ingest -->
+    <section class="view" id="view-ingest">
+      <header class="view-head"><h2>Ingest dữ liệu</h2>
+        <p class="muted">Tải dữ liệu mới (cùng định dạng <code>branch_G.jsonl</code>), chọn stage và chạy pipeline.
+          Dữ liệu chỉ vào Neo4j sau khi qua bước validate; chạy lại không sinh bản sao (MERGE theo id).</p></header>
+      <div class="grid-ingest">
+        <div class="col">
+          <div class="card">
+            <h3>1 · Nguồn dữ liệu</h3>
+            <div class="muted sm">Đầu vào cố định (config/pipeline.yaml): <span id="ing-inputs"></span></div>
+            <label class="drop" id="drop">
+              <input type="file" id="ing-file" accept=".json,.jsonl" hidden>
+              <b>Kéo thả hoặc bấm để chọn file</b><span class="muted sm">.jsonl / .json — mỗi bản ghi có id, canonical_name, attrs.path</span>
+            </label>
+            <div id="ing-uploads" class="uploads"></div>
+            <p class="muted sm">File được tích chọn sẽ thêm vào đầu vào <b>của lần chạy này</b>. Bản ghi trùng id ghi đè bản cũ.
+              Lần chạy sau không chọn file thì các entity đó bị gỡ khỏi graph (prune).</p>
+          </div>
+          <div class="card">
+            <h3>2 · Stage</h3>
+            <div id="ing-presets" class="presets"></div>
+            <div id="ing-stages" class="stage-checks"></div>
+            <div class="row gap">
+              <button id="ing-run" class="btn primary">▶ Chạy pipeline</button>
+              <button id="ing-stop" class="btn danger" hidden>■ Dừng</button>
+              <span id="ing-hint" class="muted sm"></span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="row between"><h3>3 · Tiến trình</h3><span id="ing-state" class="muted sm"></span></div>
+            <ol id="ing-timeline" class="timeline"></ol>
+            <div id="ing-result"></div>
+          </div>
+          <div class="card">
+            <div class="row between"><h3>Log</h3>
+              <label class="sm muted"><input type="checkbox" id="ing-follow" checked> tự cuộn</label></div>
+            <pre id="ing-log" class="log"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ truy vết -->
+    <section class="view" id="view-trace">
+      <header class="view-head"><h2>Truy vết entity qua pipeline</h2>
+        <p class="muted">Theo một entity từ bản ghi thô → chia domain → làm sạch → gán node type → gộp thực thể → bóc quan hệ → validate → Neo4j.</p></header>
+      <form id="trace-form" class="row gap card">
+        <input id="trace-q" placeholder="id entity (uuid) hoặc tên" class="grow">
+        <button class="btn primary">Truy vết</button>
+      </form>
+      <div id="trace-examples" class="chips"></div>
+      <ol id="trace-out" class="trace"></ol>
+    </section>
+
+    <!-- ------------------------------------------------ lịch sử -->
+    <section class="view" id="view-runs">
+      <header class="view-head"><h2>Lịch sử chạy</h2>
+        <p class="muted">Mỗi lần chạy ghi <code>runs/&lt;thời điểm&gt;/summary.json</code>.</p></header>
+      <div class="grid-runs">
+        <div class="card scroll"><table id="runs-table" class="table"></table></div>
+        <div class="card scroll"><div id="run-detail" class="muted">Chọn một lần chạy.</div></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ khám phá -->
+    <section class="view" id="view-explore">
+      <div class="explore">
+        <div class="ex-left card">
+          <form id="ex-form" class="col gap-s">
+            <input id="ex-q" placeholder="Tìm entity: tên hoặc tên gọi khác…" autocomplete="off">
+            <select id="ex-type"><option value="">Mọi loại node</option></select>
+          </form>
+          <div id="ex-results" class="results"></div>
+        </div>
+        <div class="ex-graph card">
+          <div class="ex-toolbar">
+            <span class="muted sm">Bấm node: xem chi tiết · Bấm đúp: mở rộng lân cận</span>
+            <span class="grow"></span>
+            <button class="btn ghost sm" id="ex-fit">Vừa khung</button>
+            <button class="btn ghost sm" id="ex-relayout">Sắp lại</button>
+            <button class="btn ghost sm" id="ex-clear">Xóa</button>
+          </div>
+          <div id="cy" class="cy"></div>
+          <div id="ex-legend" class="legend"></div>
+          <div id="ex-empty" class="empty">Tìm một entity ở bên trái để bắt đầu.</div>
+        </div>
+        <div class="ex-right card" id="ex-detail"><p class="muted">Chưa chọn node.</p></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ câu hỏi mẫu -->
+    <section class="view" id="view-queries">
+      <div class="queries">
+        <div class="q-left card scroll" id="q-list"></div>
+        <div class="q-right" id="q-detail"><div class="card muted">Chọn một câu hỏi.</div></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------ console -->
+    <section class="view" id="view-console">
+      <header class="view-head"><h2>Cypher console</h2>
+        <p class="muted">Chạy trong transaction chỉ đọc: lệnh ghi (CREATE / MERGE / SET / DELETE) bị Neo4j từ chối.
+          Ctrl+Enter để chạy.</p></header>
+      <div class="card">
+        <textarea id="cy-query" spellcheck="false" rows="5"></textarea>
+        <div class="row gap"><button id="cy-run" class="btn primary">▶ Chạy</button>
+          <select id="cy-examples"><option value="">Ví dụ…</option></select>
+          <span id="cy-meta" class="muted sm"></span></div>
+      </div>
+      <div class="card">
+        <div class="tabs"><button data-tab="graph" class="on">Graph</button><button data-tab="table">Bảng</button></div>
+        <div id="cy-graph" class="cy small"></div>
+        <div id="cy-table" class="scroll" hidden></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/static/vendor/cytoscape.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

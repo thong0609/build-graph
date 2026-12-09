@@ -1,0 +1,32 @@
+# Cấu hình web demo (ingest + truy vấn graph). Chạy: python -m uvicorn web.app:app --port 8000
+#
+# Tài khoản: role admin = mọi chức năng (chạy ingest, truy vết entity, lịch sử chạy, Cypher console);
+#            role user  = tổng quan, khám phá graph, câu hỏi mẫu.
+# Mật khẩu chỉ dùng cho POC. Ghi đè bằng biến môi trường WEB_PASSWORD_<TÊN TÀI KHOẢN VIẾT HOA>,
+# vd. WEB_PASSWORD_ADMIN=..., WEB_PASSWORD_USER=...
+users:
+  admin: { password: admin123, role: admin, display: "Quản trị viên" }
+  user:  { password: user123,  role: user,  display: "Người dùng" }
+
+# Khóa ký cookie phiên. Để trống = sinh ngẫu nhiên mỗi lần khởi động (đăng nhập lại sau khi restart).
+# Ghi đè bằng biến môi trường WEB_SECRET.
+secret_key: ""
+
+# Pipeline chạy từ web: dùng config này (đường dẫn tương đối so với thư mục dự án / KG_BASE_DIR)
+pipeline_config: config/pipeline.yaml
+
+# File tải lên để ingest được lưu ở đây (tương đối so với thư mục dự án)
+upload_dir: data/uploads
+upload_max_mb: 50
+
+# Preset stage hiển thị ở trang Ingest
+stage_presets:
+  full:      { label: "Toàn bộ pipeline", stages: all }
+  graph:     { label: "Từ bóc quan hệ → Neo4j (bỏ qua split/clean/map/resolve)",
+               stages: [extract_relations, validate, ingest, export] }
+  db_only:   { label: "Chỉ ghi Neo4j + export", stages: [ingest, export] }
+
+# Giới hạn truy vấn
+query_timeout_s: 30
+max_rows: 500
+neighbor_limit: 80
