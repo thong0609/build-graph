@@ -27,6 +27,66 @@ def _cell(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
 
 
+DB_CHOICE = [  # (tiêu chí, Neo4j, lựa chọn khác)
+    ("Mô hình dữ liệu", "Property graph: thuộc tính đặt thẳng trên cạnh (`valid_from`, `confidence`, `method`, `provenance`) "
+     "— khớp ontology này", "RDF store (GraphDB, Fuseki): cạnh có thuộc tính phải reify / RDF-star, nặng hơn cho POC"),
+    ("Truy vấn đa bước", "Cypher, đường đi biến độ dài (`-[:LOCATED_IN*1..3]->`) ngắn gọn, dễ đọc",
+     "SPARQL property path tương đương nhưng dài hơn; ArangoDB AQL / Gremlin ít người dùng hơn"),
+    ("Vận hành", "Image Docker chính thức, giao diện web (Browser), driver Python, APOC; một container là đủ",
+     "NebulaGraph / JanusGraph: nhiều dịch vụ (storage, meta, index), quá nặng cho ~85k node"),
+    ("Tìm theo tên", "Index thuộc tính + full-text (Lucene) có sẵn trên name/aliases",
+     "Nhiều hệ cần gắn thêm Elasticsearch / Solr"),
+    ("Mở rộng", "Community: một máy, đủ cho hàng triệu node; cần cụm thì chuyển Enterprise/Aura, giữ nguyên Cypher",
+     "Hệ phân tán (Nebula, JanusGraph) mạnh khi hàng tỷ cạnh — chưa cần ở quy mô này"),
+]
+
+
+def _storage_section(w, ctx, onto):
+    """Mục 7: lý do chọn Graph DB + cách ontology được lưu trong Neo4j (đọc config/neo4j.yaml)."""
+    from kg.common import load_yaml
+    try:
+        neo = load_yaml(ctx.config_path("neo4j"))
+    except (KeyError, OSError):
+        return
+    base = neo.get("base_label", "Entity")
+    w("## 7. Lưu trữ trên Graph Database\n")
+    w("### 7.1 Lựa chọn Graph DB: Neo4j 5 Community\n")
+    w("| Tiêu chí | Neo4j | Lựa chọn khác |")
+    w("|---|---|---|")
+    for a, b, c in DB_CHOICE:
+        w(f"| {a} | {b} | {c} |")
+    w("")
+    w("### 7.2 Ánh xạ ontology → Neo4j\n")
+    t0 = next(iter(onto.node_types))
+    st0 = next(iter(onto.node_types[t0].get("subtypes") or {}), None)
+    r0 = next(iter(onto.rels))
+    lab = ":".join([base, t0] + ([st0] if st0 else []))
+    w(f"- **Node**: mỗi node mang 3 label `:{base}:<NodeType>:<Subtype>` (ví dụ `:{lab}`). `{base}` là label chung "
+      "để đặt ràng buộc unique và full-text; NodeType/Subtype lấy đúng tên trong ontology và được kiểm tra trước khi ghi.")
+    w("- **Thuộc tính node**: `id` (khóa, ổn định giữa các lần chạy), `name`, `aliases`, `node_type`, `subtype`, "
+      "`origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `run_id`, cùng thuộc tính riêng theo loại "
+      "(ví dụ `year`, `is_series`, `scope`, mã đơn vị hành chính).")
+    w(f"- **Quan hệ**: tên trong ontology viết HOA (ví dụ `{r0}` → `:{r0.upper()}`), luôn có hướng Source → Target như mục 3. "
+      "Thuộc tính cạnh: `id`, `method` (L0–L5), `rule`, `confidence`, `provenance`, `evidence`, `source_entity_id`, "
+      "`valid_from` / `valid_to` (nếu có), `run_id`.")
+    w(f"- **Ràng buộc / index**: unique `(:{base} {{id}})`; index `name` trên "
+      + ", ".join(f"`:{x}`" for x in neo.get("name_index_labels", []))
+      + (f"; full-text `{neo['fulltext_index']['name']}` trên " + ", ".join(f"`{p}`" for p in neo['fulltext_index']['properties'])
+         if neo.get("fulltext_index") else "") + ".")
+    w(f"- **Ghi dữ liệu**: `MERGE` theo `id` theo lô {neo.get('batch_size', 2000):,} bản ghi, "
+      f"{'dọn node/cạnh không còn trong lần chạy mới (`prune_stale`)' if neo.get('prune_stale') else 'không dọn bản cũ'}; "
+      "chi tiết và kết quả kiểm tra ở `docs/evaluation_report.md` mục 3.")
+    w("")
+    w("Ví dụ truy vấn:\n")
+    w("```cypher")
+    w(f"// tìm theo tên hoặc tên gọi khác\nCALL db.index.fulltext.queryNodes('{(neo.get('fulltext_index') or {}).get('name', 'entity_names')}', "
+      "'Quan họ') YIELD node, score RETURN node.name, labels(node), score LIMIT 5;")
+    w("// sự kiện diễn ra ở một tỉnh (đi qua cấp xã/huyện)\nMATCH (e:Event)-[:HELD_IN]->(:Location)-[:LOCATED_IN*0..2]->"
+      "(p:Location {name: 'Tỉnh Bắc Ninh'}) RETURN e.name LIMIT 10;")
+    w("```")
+    w("")
+
+
 def run(ctx):
     onto = Ontology(ctx.config_path("ontology"))
     nodes, reify, excluded = _load_nodes(ctx)
@@ -169,6 +229,8 @@ def run(ctx):
 
     w("## 6. Ánh xạ taxonomy → node type\n")
     w("Quy tắc: `config/node_type_mapping.yaml`. Bảng chi tiết theo nhóm L1: `data/03_nodes/node_type_report.csv`.\n")
+
+    _storage_section(w, ctx, onto)
 
     out = Path(ctx.base_dir) / ctx.cfg.get("docs_dir", "docs") / "ontology.md"
     out.parent.mkdir(parents=True, exist_ok=True)

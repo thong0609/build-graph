@@ -14,14 +14,14 @@
 | `held_in` | 19 | 15 | 79% | 93% | 18 | 16 | 89% |
 | `part_of` | 17 | 5 | 29% | 43% | 6 | 5 | 83% |
 | `affected` | 7 | 4 | 57% | 100% | 3 | 3 | 100% |
-| `sub_event_of` | 3 | 1 | 33% | — | 3 | 1 | 33% |
 | `received_award` | 3 | 3 | 100% | 100% | 3 | 3 | 100% |
+| `sub_event_of` | 3 | 1 | 33% | — | 3 | 1 | 33% |
 | `organized_by` | 4 | 0 | 0% | 0% | 0 | 0 | — |
 | `inaugurates` | 1 | 1 | 100% | 100% | 1 | 1 | 100% |
-| `commemorates` | 1 | 0 | 0% | 0% | 0 | 0 | — |
-| `edition_of` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 | `broadcast_by` | 1 | 0 | 0% | — | 0 | 0 | — |
+| `commemorates` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 | `conferred_by` | 1 | 0 | 0% | — | 0 | 0 | — |
+| `edition_of` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 | `presents_award` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 
 ## Nhãn gold chưa tìm thấy
@@ -78,21 +78,21 @@
 - Kỳ thi đánh giá năng lực Đại học Quốc gia TP.HCM (APT) → Đại học Quốc gia Thành phố Hồ Chí Minh [N]
 - Đại hội Thi đua yêu nước trong phụ nữ (Hội LHPN Việt Nam) → Hội Liên hiệp Phụ nữ Việt Nam [N]
 
-**commemorates** (1)
-
-- Lễ hội Đền thờ Đào Duy Từ → Đào Duy Từ [N]
-
-**edition_of** (1)
-
-- Triển lãm Quốc tế Vietbuild Hải Phòng → Triển lãm Quốc tế Vietbuild [N]
-
 **broadcast_by** (1)
 
 - Đuổi Hình Bắt Chữ → Đài Truyền hình Thành phố Hồ Chí Minh [K]
 
+**commemorates** (1)
+
+- Lễ hội Đền thờ Đào Duy Từ → Đào Duy Từ [N]
+
 **conferred_by** (1)
 
 - Danh hiệu Anh hùng Lực lượng vũ trang nhân dân → Chủ tịch nước [K]
+
+**edition_of** (1)
+
+- Triển lãm Quốc tế Vietbuild Hải Phòng → Triển lãm Quốc tế Vietbuild [N]
 
 **presents_award** (1)
 

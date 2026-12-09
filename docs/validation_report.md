@@ -1,6 +1,6 @@
 # Báo cáo validate graph
 
-> Sinh tự động bởi stage `validate` (`python run_pipeline.py --stages validate`). Không sửa tay. Lần chạy: `20261208_153921`. Cấu hình: `config/validation.yaml`.
+> Sinh tự động bởi stage `validate` (`python run_pipeline.py --stages validate`). Không sửa tay. Lần chạy: `20261209_103942`. Cấu hình: `config/validation.yaml`.
 
 ## 1. Tổng hợp
 

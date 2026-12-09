@@ -1,6 +1,6 @@
 # Báo cáo Demo & Đánh giá — Knowledge Graph domain Xã hội & Sự kiện
 
-> Sinh tự động bởi stage `evaluate` (`python run_pipeline.py --stages evaluate`), lần chạy `20261208_155738`, 2026-12-08 15:58. Mọi số liệu tính lại mỗi lần chạy: thêm dữ liệu → chạy lại pipeline là báo cáo cập nhật.
+> Sinh tự động bởi stage `evaluate` (`python run_pipeline.py --stages evaluate`), lần chạy `20261209_104540`, 2026-12-09 10:45. Mọi số liệu tính lại mỗi lần chạy: thêm dữ liệu → chạy lại pipeline là báo cáo cập nhật.
 
 > **Lưu ý:** precision và recall là ước lượng trên các mẫu đã gán nhãn (gold set, mẫu cạnh, mẫu gộp thực thể), cỡ mẫu nhỏ nên đọc kèm khoảng tin cậy. Không dùng LLM để trích xuất quan hệ.
 
@@ -72,7 +72,57 @@ Nguồn node: `data` 74,644, `derived` 10,397, `stub` 15 (`data` = entity gốc;
 | L4 | suy luận / lan truyền | 15,532 | 10.0% |
 | L5 | LLM | 0 | 0.0% |
 
-## 3. Độ phủ
+## 3. Nạp dữ liệu vào Neo4j (ingest)
+
+Stage `ingest` đọc graph đã qua validate (`data/06_validated`) và ghi vào Neo4j theo lô (2,000 bản ghi/lô):
+- Node: `MERGE (n:Entity {id})` rồi `SET n = {...}` và gắn label `:Type:Subtype` → chạy lại nhiều lần không sinh bản sao, thuộc tính luôn đúng theo lần chạy mới.
+- Cạnh: `MERGE` theo `id` cạnh (kiểu quan hệ viết HOA lấy từ ontology); thuộc tính gồm lớp trích xuất, luật, độ tin cậy, nguồn.
+- Dọn bản cũ (`prune_stale`): node/cạnh có `run_id` khác lần chạy hiện tại (entity bị xóa, bị gộp, cạnh bị luật loại) bị xóa.
+- Stage `export` đọc lại toàn bộ graph **từ Neo4j** ra `data/07_export/graph.json` và dừng nếu số lượng lệch với `data/06_validated`.
+
+Lệnh chạy:
+
+```bash
+docker compose up -d neo4j                                   # Neo4j 5 tại http://localhost:7474
+python run_pipeline.py                                       # toàn bộ pipeline (gồm ingest, export, evaluate)
+python run_pipeline.py --stages ingest,export                # chỉ nạp lại graph đã validate
+python run_pipeline.py --input new_data.jsonl                # thêm file dữ liệu rồi chạy lại
+```
+
+**Kiểm tra trên Neo4j sau lần nạp này**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Node / cạnh trong DB | 85,056 / 156,001 |
+| id node trùng / id cạnh trùng | 0 / 0 |
+| Node thiếu id / cạnh thiếu id | 0 / 0 |
+| Node không có label `Entity` | 0 |
+| `run_id` còn trong DB | 20261209_103942 |
+| Ràng buộc | entity_id |
+| Index | award_name (RANGE), category_name (RANGE), entity_id (RANGE), entity_names (FULLTEXT), event_name (RANGE), facility_name (RANGE), location_name (RANGE), organization_name (RANGE), person_name (RANGE), project_name (RANGE) |
+
+Kết luận: ✔ không có bản sao, mọi node/cạnh thuộc lần chạy hiện tại.
+
+**Lịch sử các lần nạp** (từ `runs/*/summary.json`; mỗi dòng là một lần chạy có stage `ingest`)
+
+| Lần chạy | Stage đã chạy trước đó | Node ghi | Cạnh ghi | Node cũ xóa | Cạnh cũ xóa | DB khớp | Giây |
+|---|---|---|---|---|---|---|---|
+| 20261207_140919 | chỉ ingest | 85,090 | 156,033 | 0 | 0 | ✔ | 60.9 |
+| 20261207_141357 | extract_relations, validate, query_scope | 85,110 | 156,283 | 32 | 104 | ✔ | 65.3 |
+| 20261207_150113 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,263 | 28 | 69 | ✔ | 65.6 |
+| 20261207_150909 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 155,875 | 0 | 559 | ✔ | 63.2 |
+| 20261207_151801 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 155,876 | 0 | 0 | ✔ | 64.0 |
+| 20261207_152518 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,097 | 0 | 171 | ✔ | 65.7 |
+| 20261207_153211 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,271 | 0 | 0 | ✔ | 68.2 |
+| 20261207_154021 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,043 | 0 | 228 | ✔ | 66.8 |
+| 20261207_193038 | resolve, extract_relations, validate, stats, ontology_doc, query_scope | 85,114 | 156,112 | 15 | 142 | ✔ | 69.0 |
+| 20261207_194137 | extract_relations, validate, stats, ontology_doc, query_scope | 85,056 | 156,001 | 58 | 112 | ✔ | 56.2 |
+| 20261208_070156 | đầy đủ | 85,056 | 156,001 | 0 | 0 | ✔ | 35.6 |
+| 20261209_103942 | đầy đủ | 85,056 | 156,001 | 0 | 0 | ✔ | 45.0 |
+
+Các lần chạy lại sau khi đổi luật/dữ liệu cho thấy cập nhật tăng dần: node/cạnh mới được thêm, node/cạnh không còn trong kết quả bị xóa, số trong DB luôn khớp số đã validate; chạy lại không đổi dữ liệu thì xóa 0 và số lượng giữ nguyên (idempotent).
+
+## 4. Độ phủ
 
 - Entity dữ liệu: 74,644; có ≥ 1 quan hệ (ngoài `instance_of`/`subcategory_of`): **50,561 (67.7%)**; thêm 5,212 entity chỉ có thuộc tính `scope: national` (phạm vi toàn quốc, không có cạnh địa bàn).
 - Bậc trung bình (mọi node): 1.86; trên node có quan hệ: 2.63 (trung vị 1).
@@ -87,9 +137,9 @@ Nguồn node: `data` 74,644, `derived` 10,397, `stub` 15 (`data` = entity gốc;
 
 Node có nhiều quan hệ nhất: Thành phố Hồ Chí Minh (Location, 2,365); Thành phố Hà Nội (Location, 2,321); Danh hiệu Anh hùng Lực lượng vũ trang nhân dân (Award, 1,844); Thành phố Đà Nẵng (Location, 797); Danh hiệu Anh hùng Lao động (Award, 666); Thành phố Huế (Location, 532); Thành phố Hải Phòng (Location, 524); Tỉnh Thanh Hóa (Location, 515)
 
-## 4. Chất lượng
+## 5. Chất lượng
 
-### 4.1 Precision theo lớp (mẫu ngẫu nhiên do validate sinh, đã gán nhãn)
+### 5.1 Precision theo lớp (mẫu ngẫu nhiên do validate sinh, đã gán nhãn)
 
 | Lớp | Mẫu | Đã gán nhãn | Đúng | Precision | KTC 95% (Wilson) |
 |---|---|---|---|---|---|
@@ -111,12 +161,12 @@ Ví dụ cạnh bị chấm sai:
 - [L2] Lễ trao tặng Huân chương Hồ Chí Minh cho Đài Tiếng nói Việt Nam (VOV) —broadcast_by→ Đài Tiếng Nói Việt Nam (VOV là đơn vị được trao huân chương, không phải đài phát)
 - [L4] Kỳ họp HĐND tỉnh Yên Bái khóa XIX nhiệm kỳ 2021-2026 —organized_by→ HĐND thành phố Yên Bái (nên là HĐND tỉnh Yên Bái (trùng tên thành phố))
 
-### 4.2 Gộp thực thể (entity resolution)
+### 5.2 Gộp thực thể (entity resolution)
 
 - Số cặp đã gộp: 3,431. Mẫu chấm: `docs/review/er_sample.csv` (60/60 đã gán nhãn).
 - Precision: **100.0%** (KTC 95% 94–100%).
 
-### 4.3 So với gold set
+### 5.3 So với gold set
 
 Gold set: entity lấy mẫu phân tầng, nhãn quan hệ gán tay. `holdout` được gán nhãn mù, không dùng để chỉnh luật. Recall [N] = chỉ tính nhãn suy được từ tên entity (nhãn [K] cần kiến thức ngoài dữ liệu). Precision là cận dưới vì nhãn gold có thể chưa liệt kê đủ.
 
@@ -125,11 +175,11 @@ Gold set: entity lấy mẫu phân tầng, nhãn quan hệ gán tay. `holdout` �
 | gold | 295 | 59.0% | 72.0% | 194 | 82.0% | [relation_eval.md](gold/relation_eval.md) |
 | holdout | 97 | 59.8% | 75.0% | 66 | 86.4% | [holdout_relation_eval.md](gold/holdout_relation_eval.md) |
 
-### 4.4 Ràng buộc ontology
+### 5.4 Ràng buộc ontology
 
 - Vi phạm còn lại sau validate: 0 ; cạnh bị loại: 0 (0.0%) — chi tiết `docs/validation_report.md`.
 
-## 5. Truy vấn (Query Scope chạy trên Neo4j)
+## 6. Truy vấn (Query Scope chạy trên Neo4j)
 
 Chạy 31 câu trong `config/queries.yaml`. Tham số / đáp án được quy về tên chính của node (tra theo tên hoặc alias). ✔ đúng expect, ✘ thiếu đáp án kỳ vọng, ○ có kết quả (câu không có expect), · rỗng.
 
@@ -183,7 +233,7 @@ Chạy 31 câu trong `config/queries.yaml`. Tham số / đáp án được quy v
 - Q29 (·): 0 dòng. Số cạnh trên đường đi: `organized_by` 967, `part_of` 14,499. Cần: Mẫu truy vấn có kết quả trên graph (vd Chính phủ: 134 sự kiện, Quốc hội: 101) nhưng Bộ VHTTDL không có sự kiện organized_by nào suy được từ tên — tham số ví dụ giữ nguyên
 - Q31 (·): 0 dòng. Số cạnh trên đường đi: `held_in` 8,670, `operated_by` 69, `part_of` 14,499. Cần: Graph chưa có đường đi Event -held_in-> Facility -operated_by-> Organization (operated_by mới có 69 cạnh, chủ yếu thư viện/bảo tàng tỉnh) -> cần nguồn ngoài
 
-## 6. Demo truy vấn nhiều bước
+## 7. Demo truy vấn nhiều bước
 
 Mỗi câu: câu hỏi, đường đi trên ontology, Cypher, và tối đa 6 dòng kết quả thật từ Neo4j.
 
@@ -563,12 +613,40 @@ RETURN new.name AS tinh_moi, o.name AS to_chuc, collect(e.name) AS su_kien
 
 _3 dòng._
 
-## 7. Mức dùng LLM
+## 8. Hiệu năng và khả năng mở rộng
+
+Thời gian từng stage ở lần chạy đầy đủ gần nhất `20261209_103942` (một máy cá nhân, Neo4j chạy trong Docker cùng máy):
+
+| Stage | Vào | Ra | Giây | Tỷ lệ |
+|---|---|---|---|---|
+| split_domain | 98,096 |  | 5.7 | 2.3% |
+| clean | 84,839 | 84,245 | 12.2 | 5.0% |
+| map_nodes |  | 78,075 node | 12.6 | 5.1% |
+| resolve | 78,075 | 74,644 | 21.7 | 8.8% |
+| extract_relations | 85,056 node | 156,001 cạnh | 79.1 | 32.2% |
+| validate | 156,001 cạnh | 156,001 cạnh | 8.6 | 3.5% |
+| stats |  |  | 3.2 | 1.3% |
+| ontology_doc |  |  | 2.6 | 1.1% |
+| query_scope |  |  | 1.5 | 0.6% |
+| ingest |  | 85,056 node + 156,001 cạnh | 45.0 | 18.3% |
+| export | Neo4j | 85,056 node + 156,001 cạnh (87.5 MB) | 30.1 | 12.3% |
+| evaluate |  |  | 23.2 | 9.5% |
+| **Tổng** | | | **245.5** (~4.1 phút) | |
+
+- Thông lượng toàn pipeline: ~400 entity đầu vào/giây.
+- Ghi Neo4j: ~5,357 node+cạnh/giây (MERGE theo lô 2,000).
+- Các stage xử lý trước Neo4j (làm sạch, ánh xạ, gộp, trích quan hệ, validate) đọc/ghi JSONL theo dòng và dùng chỉ mục băm trong bộ nhớ (tra tên, gazetteer hành chính), nên thời gian tăng gần tuyến tính theo số entity; stage chậm nhất là trích quan hệ (nhiều luật trên tên).
+- Ghi Neo4j dùng `UNWIND` theo lô + MERGE trên ràng buộc unique `id` (có index), chi phí mỗi bản ghi gần như không đổi khi graph lớn lên; truy vấn tra cứu đi qua index tên và full-text `entity_names`.
+- Ước lượng tuyến tính: dữ liệu gấp 10 lần (~1 triệu entity) mất khoảng 41 phút cho một lần chạy đầy đủ trên cùng máy. Giới hạn chính là RAM (các stage giữ toàn bộ node của domain trong bộ nhớ), chưa phải Neo4j.
+- Mỗi lần chạy tính lại toàn bộ (full recompute) để kết quả tất định và dọn bản cũ đơn giản. Khi dữ liệu rất lớn có thể chuyển sang chạy tăng dần: chỉ xử lý entity mới/đổi rồi MERGE — cơ chế ingest hiện tại đã hỗ trợ ghi đè theo id.
+- Neo4j Community chạy một máy; nếu cần mở rộng ngang (cluster, đọc phân tán) có thể chuyển Neo4j Enterprise/Aura mà không đổi mô hình dữ liệu hay Cypher.
+
+## 9. Mức dùng LLM
 
 - Cạnh tạo bằng LLM (L5): **0**. Toàn bộ quan hệ đến từ L0–L4 (luật, bảng tra, dữ liệu tham chiếu, suy luận) — chạy lại tất định, không tốn chi phí API.
 - Entity còn thiếu quan hệ mà câu hỏi `must` cần (ứng viên cho L5): 26,651 (`data/05_graph/residual_l5.jsonl`). Nếu bật L5, đây là phạm vi tối đa phải gọi LLM; kết quả L5 vẫn phải qua stage validate như mọi lớp khác.
 
-## 8. Hạn chế và hướng phát triển
+## 10. Hạn chế và hướng phát triển
 
 **Hạn chế**
 

@@ -20,17 +20,17 @@
 | `received_award` | 5 | 5 | 100% | 100% | 7 | 5 | 71% |
 | `inaugurates` | 5 | 5 | 100% | 100% | 5 | 5 | 100% |
 | `presents_award` | 6 | 2 | 33% | 33% | 2 | 2 | 100% |
-| `responds_to` | 2 | 0 | 0% | 0% | 4 | 0 | 0% |
 | `commemorates` | 6 | 0 | 0% | 0% | 0 | 0 | — |
 | `conferred_by` | 6 | 0 | 0% | 0% | 0 | 0 | — |
+| `responds_to` | 2 | 0 | 0% | 0% | 4 | 0 | 0% |
 | `based_at` | 3 | 2 | 67% | 67% | 2 | 2 | 100% |
-| `founded_by` | 3 | 0 | 0% | 0% | 0 | 0 | — |
 | `broadcast_by` | 2 | 0 | 0% | — | 1 | 0 | 0% |
+| `founded_by` | 3 | 0 | 0% | 0% | 0 | 0 | — |
 | `operated_by` | 2 | 0 | 0% | 0% | 1 | 0 | 0% |
 | `applies_to` | 1 | 1 | 100% | 100% | 1 | 1 | 100% |
-| `succeeded_by` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 | `caused_by` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 | `participates_in` | 1 | 0 | 0% | 0% | 0 | 0 | — |
+| `succeeded_by` | 1 | 0 | 0% | 0% | 0 | 0 | — |
 
 ## Nhãn gold chưa tìm thấy
 
@@ -154,11 +154,6 @@
 - Lễ phong tặng danh hiệu Nhà giáo Nhân dân, Nhà giáo Ưu tú lần thứ XV (2021) → Danh hiệu Nhà giáo Nhân dân [N]
 - Lễ phong tặng danh hiệu Nhà giáo Nhân dân, Nhà giáo Ưu tú lần thứ XV (2021) → Danh hiệu Nhà giáo Ưu tú [N]
 
-**responds_to** (2)
-
-- Chiến dịch cứu nạn vụ chìm sà lan / tàu trên sông Soài Rạp → Vụ chìm sà lan trên sông Soài Rạp [N]
-- Biểu tình phản đối Formosa 2016 → Sự cố ô nhiễm biển Vũng Áng 2016 [K]
-
 **commemorates** (6)
 
 - Lễ giỗ tổ nghề làm nem chua (Thanh Hóa) → Tổ nghề làm nem chua [N]
@@ -177,9 +172,19 @@
 - Danh hiệu Bà mẹ Việt Nam anh hùng → Chủ tịch nước [K]
 - Huân chương Chiến công (hạng Nhất/Nhì/Ba) → Chủ tịch nước [K]
 
+**responds_to** (2)
+
+- Chiến dịch cứu nạn vụ chìm sà lan / tàu trên sông Soài Rạp → Vụ chìm sà lan trên sông Soài Rạp [N]
+- Biểu tình phản đối Formosa 2016 → Sự cố ô nhiễm biển Vũng Áng 2016 [K]
+
 **based_at** (1)
 
 - Trung tâm Cứu hộ Linh trưởng Nguy cấp Cúc Phương (EPRC) → Vườn quốc gia Cúc Phương [N]
+
+**broadcast_by** (2)
+
+- Văn nghệ Chủ Nhật → Đài Truyền hình Việt Nam [K]
+- Vua Tiếng Việt mùa 2 → Đài Truyền hình Việt Nam [K]
 
 **founded_by** (3)
 
@@ -187,19 +192,10 @@
 - ICISE Quy Nhơn — Trần Thanh Vân & Lê Kim Ngọc sáng lập → Trần Thanh Vân [N]
 - ICISE Quy Nhơn — Trần Thanh Vân & Lê Kim Ngọc sáng lập → Lê Kim Ngọc [N]
 
-**broadcast_by** (2)
-
-- Văn nghệ Chủ Nhật → Đài Truyền hình Việt Nam [K]
-- Vua Tiếng Việt mùa 2 → Đài Truyền hình Việt Nam [K]
-
 **operated_by** (2)
 
 - Công viên nước Vịnh Phú Quốc (Aquatopia) → Sun Group (entity không có trong graph)
 - Công viên nghệ thuật rừng Central Forest — Vinhomes Golden City → Vinhomes [N]
-
-**succeeded_by** (1)
-
-- Xí nghiệp Liên hợp Sông Đà (tiền thân Tổng công ty Sông Đà) → Tổng công ty Sông Đà [N]
 
 **caused_by** (1)
 
@@ -208,6 +204,10 @@
 **participates_in** (1)
 
 - Lễ xuất quân Bệnh viện dã chiến cấp 2 số 1 gìn giữ hòa bình Liên Hợp Quốc (2018) → Bệnh viện dã chiến cấp 2 số 1 [N]
+
+**succeeded_by** (1)
+
+- Xí nghiệp Liên hợp Sông Đà (tiền thân Tổng công ty Sông Đà) → Tổng công ty Sông Đà [N]
 
 ## Cạnh tự động không khớp nhãn gold (sai, hoặc gold thiếu)
 

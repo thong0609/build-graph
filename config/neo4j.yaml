@@ -22,3 +22,4 @@ fulltext_index: { name: entity_names, properties: [name, aliases] }
 export:
   file: data/07_export/graph.json
   fail_on_count_mismatch: true
+  gzip: true          # ghi thêm graph.json.gz (bản để đính kèm khi bàn giao)

@@ -58,5 +58,13 @@ def run(ctx):
     }
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"meta": meta, "nodes": nodes, "relationships": rels}, f, ensure_ascii=False)
-    return {"file": str(out), "nodes": len(nodes), "relationships": len(rels), "matches_validated": ok,
-            "size_mb": round(out.stat().st_size / 1e6, 1)}
+    res = {"file": str(out), "nodes": len(nodes), "relationships": len(rels), "matches_validated": ok,
+           "size_mb": round(out.stat().st_size / 1e6, 1)}
+    if ex.get("gzip"):   # bản nén để đính kèm (GitHub Release giới hạn 2 GB/file, repo không chứa data/)
+        import gzip
+        import shutil
+        gz = out.with_name(out.name + ".gz")
+        with open(out, "rb") as fi, gzip.open(gz, "wb", compresslevel=9) as fo:
+            shutil.copyfileobj(fi, fo)
+        res |= {"gzip_file": str(gz), "gzip_mb": round(gz.stat().st_size / 1e6, 1)}
+    return res

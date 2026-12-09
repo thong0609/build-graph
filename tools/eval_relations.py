@@ -173,7 +173,7 @@ def evaluate(gold, graph, out, rules_path=None, cleaning_path=None):
             else:
                 fps[e["type"]].append(f"{r['name']} → {t['name']} ({e['method']}/{e['rule']})")
 
-    rels_all = sorted(set(gold_n) | set(ext_n), key=lambda x: -(gold_n[x] + ext_n[x]))
+    rels_all = sorted(set(gold_n) | set(ext_n), key=lambda x: (-(gold_n[x] + ext_n[x]), x))
     L = ["# Đánh giá relationship tự động so với gold set\n",
          f"> Sinh bằng `python tools/eval_relations.py` (hoặc stage `evaluate`) từ `{Path(args.gold).name}` và `{_rel(args.graph)}`. "
          "Precision là cận dưới vì nhãn gold có thể chưa đủ.\n",

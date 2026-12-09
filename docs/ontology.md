@@ -1,6 +1,6 @@
 # Graph Ontology Document — SOCIETY
 
-> Sinh tự động từ `config/ontology.yaml` (v0.3) ngày 2026-12-08. **Không sửa tay** — sửa file YAML rồi chạy `python run_pipeline.py --stages ontology_doc`.
+> Sinh tự động từ `config/ontology.yaml` (v0.3) ngày 2026-12-09. **Không sửa tay** — sửa file YAML rồi chạy `python run_pipeline.py --stages ontology_doc`.
 
 Số liệu & ví dụ lấy từ dữ liệu sau stage `map_nodes`: 78075 node, 2914 entity chờ tách, 3256 entity bị loại.
 
@@ -324,4 +324,33 @@ Ví dụ entity sẽ được tách: Xã Trừ Văn Thố (Bàu Bàng, Bình Dư
 ## 6. Ánh xạ taxonomy → node type
 
 Quy tắc: `config/node_type_mapping.yaml`. Bảng chi tiết theo nhóm L1: `data/03_nodes/node_type_report.csv`.
+
+## 7. Lưu trữ trên Graph Database
+
+### 7.1 Lựa chọn Graph DB: Neo4j 5 Community
+
+| Tiêu chí | Neo4j | Lựa chọn khác |
+|---|---|---|
+| Mô hình dữ liệu | Property graph: thuộc tính đặt thẳng trên cạnh (`valid_from`, `confidence`, `method`, `provenance`) — khớp ontology này | RDF store (GraphDB, Fuseki): cạnh có thuộc tính phải reify / RDF-star, nặng hơn cho POC |
+| Truy vấn đa bước | Cypher, đường đi biến độ dài (`-[:LOCATED_IN*1..3]->`) ngắn gọn, dễ đọc | SPARQL property path tương đương nhưng dài hơn; ArangoDB AQL / Gremlin ít người dùng hơn |
+| Vận hành | Image Docker chính thức, giao diện web (Browser), driver Python, APOC; một container là đủ | NebulaGraph / JanusGraph: nhiều dịch vụ (storage, meta, index), quá nặng cho ~85k node |
+| Tìm theo tên | Index thuộc tính + full-text (Lucene) có sẵn trên name/aliases | Nhiều hệ cần gắn thêm Elasticsearch / Solr |
+| Mở rộng | Community: một máy, đủ cho hàng triệu node; cần cụm thì chuyển Enterprise/Aura, giữ nguyên Cypher | Hệ phân tán (Nebula, JanusGraph) mạnh khi hàng tỷ cạnh — chưa cần ở quy mô này |
+
+### 7.2 Ánh xạ ontology → Neo4j
+
+- **Node**: mỗi node mang 3 label `:Entity:<NodeType>:<Subtype>` (ví dụ `:Entity:Organization:GovernmentAgency`). `Entity` là label chung để đặt ràng buộc unique và full-text; NodeType/Subtype lấy đúng tên trong ontology và được kiểm tra trước khi ghi.
+- **Thuộc tính node**: `id` (khóa, ổn định giữa các lần chạy), `name`, `aliases`, `node_type`, `subtype`, `origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `run_id`, cùng thuộc tính riêng theo loại (ví dụ `year`, `is_series`, `scope`, mã đơn vị hành chính).
+- **Quan hệ**: tên trong ontology viết HOA (ví dụ `part_of` → `:PART_OF`), luôn có hướng Source → Target như mục 3. Thuộc tính cạnh: `id`, `method` (L0–L5), `rule`, `confidence`, `provenance`, `evidence`, `source_entity_id`, `valid_from` / `valid_to` (nếu có), `run_id`.
+- **Ràng buộc / index**: unique `(:Entity {id})`; index `name` trên `:Organization`, `:Facility`, `:Project`, `:Event`, `:Award`, `:Location`, `:Category`, `:Person`; full-text `entity_names` trên `name`, `aliases`.
+- **Ghi dữ liệu**: `MERGE` theo `id` theo lô 2,000 bản ghi, dọn node/cạnh không còn trong lần chạy mới (`prune_stale`); chi tiết và kết quả kiểm tra ở `docs/evaluation_report.md` mục 3.
+
+Ví dụ truy vấn:
+
+```cypher
+// tìm theo tên hoặc tên gọi khác
+CALL db.index.fulltext.queryNodes('entity_names', 'Quan họ') YIELD node, score RETURN node.name, labels(node), score LIMIT 5;
+// sự kiện diễn ra ở một tỉnh (đi qua cấp xã/huyện)
+MATCH (e:Event)-[:HELD_IN]->(:Location)-[:LOCATED_IN*0..2]->(p:Location {name: 'Tỉnh Bắc Ninh'}) RETURN e.name LIMIT 10;
+```
 

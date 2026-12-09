@@ -148,7 +148,11 @@ Kết quả lần chạy cuối: Neo4j chứa **85,056 node / 156,001 quan hệ*
 Stage `evaluate` (`kg/stages/evaluate.py`, cấu hình `config/evaluation.yaml`) sinh **`docs/evaluation_report.md`** (Demo & Evaluation Report) và `data/08_eval/evaluation.json`. Mọi số được tính lại mỗi lần chạy:
 1. Chạy 31 câu trong `config/queries.yaml` trên Neo4j, chấm theo `expect`, chia theo số bước, in kết quả mẫu của mọi câu ≥ 2 bước (demo). Câu rỗng/sai được giải thích bằng số cạnh của từng quan hệ trên đường đi.
 2. Độ phủ (% entity có quan hệ, bậc, thành phần liên thông, hub), precision từng lớp (KTC Wilson) và ước lượng có trọng số cho toàn graph, precision gộp thực thể (mẫu `docs/review/er_sample.csv`, nhãn giữ qua các lần chạy), recall/precision so với gold + holdout, vi phạm ontology, mức dùng LLM.
-3. Hạn chế và hướng phát triển.
+3. Nạp dữ liệu: kiểm tra trên Neo4j (id node/cạnh trùng, thiếu id, run_id còn lại, ràng buộc, index) và lịch sử các lần nạp đọc từ `runs/*/summary.json` (số ghi, số bản cũ bị xóa, DB khớp số validate).
+4. Hiệu năng: thời gian và số lượng vào/ra từng stage ở lần chạy đầy đủ gần nhất, thông lượng, ước lượng khi dữ liệu tăng.
+5. Hạn chế và hướng phát triển.
+
+Lý do chọn Neo4j và cách lưu ontology trong DB được sinh vào `docs/ontology.md` mục 7 (stage `ontology_doc`). Stage `export` ghi thêm `graph.json.gz` để đính kèm khi bàn giao.
 
 Phần dùng chung được tách thành hàm: `kg/querying.py` (dùng cho cả `tools/check_queries.py`) và `evaluate()` trong `tools/eval_relations.py`.
 

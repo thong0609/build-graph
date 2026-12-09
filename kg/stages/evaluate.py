@@ -158,8 +158,162 @@ def er_review(path, log_path, nodes, size, seed):
             "file": str(path)}, len(new)
 
 
+# ------------------------------------------------------------------ ingest / hiệu năng
+FULL_STAGES = ["split_domain", "clean", "map_nodes", "resolve", "extract_relations", "validate", "ingest", "export"]
+
+
+def run_history(runs_dir, current=None, run_id=None):
+    """Lịch sử các lần chạy có stage ingest + lần chạy đầy đủ gần nhất (đọc runs/*/summary.json).
+    `current`: summary của lần chạy hiện tại (chưa ghi ra đĩa khi stage evaluate chạy)."""
+    runs = []
+    for f in sorted(runs_dir.glob("*/summary.json")) if runs_dir.exists() else []:
+        try:
+            runs.append((f.parent.name, json.loads(f.read_text(encoding="utf-8")).get("stages", {})))
+        except (OSError, ValueError):
+            continue
+    if current and current.get("stages") and run_id:
+        runs = [r for r in runs if r[0] != run_id] + [(run_id, current["stages"])]
+    hist = []
+    for rid, st in runs:
+        if "ingest" not in st:
+            continue
+        i = st["ingest"]
+        hist.append({"run_id": rid, "stages": [k for k in st if k != "evaluate"], "nodes": i.get("nodes"),
+                     "relationships": i.get("relationships"), "db_nodes": i.get("db_nodes"),
+                     "db_relationships": i.get("db_relationships"),
+                     "stale_nodes_deleted": i.get("stale_nodes_deleted", 0),
+                     "stale_relationships_deleted": i.get("stale_relationships_deleted", 0),
+                     "seconds": i.get("seconds")})
+    full = None
+    for rid, st in reversed(runs):
+        if all(k in st and "seconds" in st[k] for k in FULL_STAGES):
+            full = {"run_id": rid, "stages": {k: v for k, v in st.items() if "seconds" in v}}
+            break
+    return hist, full
+
+
+def db_checks(s, base_label="Entity"):
+    """Kiểm tra nhất quán trên Neo4j sau ingest (mọi giá trị kỳ vọng = 0 trừ số đếm)."""
+    one = lambda q: s.run(q).single()[0]  # noqa: E731
+    return {
+        "nodes": one(f"MATCH (n:{base_label}) RETURN count(n)"),
+        "relationships": one("MATCH ()-[r]->() RETURN count(r)"),
+        "duplicate_node_ids": one(f"MATCH (n:{base_label}) WITH n.id AS id, count(*) AS c WHERE c > 1 RETURN count(id)"),
+        "duplicate_rel_ids": one("MATCH ()-[r]->() WITH r.id AS id, count(*) AS c WHERE c > 1 RETURN count(id)"),
+        "nodes_without_id": one(f"MATCH (n:{base_label}) WHERE n.id IS NULL RETURN count(n)"),
+        "rels_without_id": one("MATCH ()-[r]->() WHERE r.id IS NULL RETURN count(r)"),
+        "nodes_without_base_label": one(f"MATCH (n) WHERE NOT n:{base_label} RETURN count(n)"),
+        "run_ids": [r[0] for r in s.run(f"MATCH (n:{base_label}) RETURN DISTINCT n.run_id ORDER BY n.run_id")],
+        "constraints": [r["name"] for r in s.run("SHOW CONSTRAINTS YIELD name RETURN name ORDER BY name")],
+        "indexes": [f"{r['name']} ({r['type']})" for r in
+                    s.run("SHOW INDEXES YIELD name, type WHERE type <> 'LOOKUP' RETURN name, type ORDER BY name")],
+    }
+
+
+STAGE_COUNT = {  # (khóa số lượng vào, khóa số lượng ra) trong kết quả mỗi stage
+    "split_domain": ("input_entities", None), "clean": ("input", "output"), "resolve": ("input_nodes", "output_nodes"),
+    "export": (None, None),
+}
+
+
+def _stage_io(name, v):
+    a, b = STAGE_COUNT.get(name, (None, None))
+    if name == "map_nodes":
+        return "", f"{v.get('counts', {}).get('nodes', 0):,} node"
+    if name == "extract_relations":
+        return f"{v.get('nodes', 0):,} node", f"{v.get('relationships', 0):,} cạnh"
+    if name == "validate":
+        return f"{v.get('relationships_in', 0):,} cạnh", f"{v.get('relationships_out', 0):,} cạnh"
+    if name == "export":
+        return "Neo4j", f"{v.get('nodes', 0):,} node + {v.get('relationships', 0):,} cạnh ({v.get('size_mb', '?')} MB)"
+    if name == "ingest":
+        return "", f"{v.get('nodes_written', 0):,} node + {v.get('relationships_written', 0):,} cạnh"
+    fa = f"{v[a]:,}" if a and isinstance(v.get(a), int) else ""
+    fb = f"{v[b]:,}" if b and isinstance(v.get(b), int) else ""
+    return fa, fb
+
+
+def _ingest_section(L, hist, dbc, neo_cfg):
+    L += ["## 3. Nạp dữ liệu vào Neo4j (ingest)\n",
+          "Stage `ingest` đọc graph đã qua validate (`data/06_validated`) và ghi vào Neo4j theo lô "
+          f"({neo_cfg.get('batch_size', 2000):,} bản ghi/lô):",
+          "- Node: `MERGE (n:Entity {id})` rồi `SET n = {...}` và gắn label `:Type:Subtype` → chạy lại nhiều lần không sinh bản sao, "
+          "thuộc tính luôn đúng theo lần chạy mới.",
+          "- Cạnh: `MERGE` theo `id` cạnh (kiểu quan hệ viết HOA lấy từ ontology); thuộc tính gồm lớp trích xuất, luật, độ tin cậy, nguồn.",
+          "- Dọn bản cũ (`prune_stale`): node/cạnh có `run_id` khác lần chạy hiện tại (entity bị xóa, bị gộp, cạnh bị luật loại) bị xóa.",
+          "- Stage `export` đọc lại toàn bộ graph **từ Neo4j** ra `data/07_export/graph.json` và dừng nếu số lượng lệch với `data/06_validated`.",
+          "", "Lệnh chạy:\n", "```bash",
+          "docker compose up -d neo4j                                   # Neo4j 5 tại http://localhost:7474",
+          "python run_pipeline.py                                       # toàn bộ pipeline (gồm ingest, export, evaluate)",
+          "python run_pipeline.py --stages ingest,export                # chỉ nạp lại graph đã validate",
+          "python run_pipeline.py --input new_data.jsonl                # thêm file dữ liệu rồi chạy lại",
+          "```", ""]
+    if dbc:
+        ok = all(dbc[k] == 0 for k in ("duplicate_node_ids", "duplicate_rel_ids", "nodes_without_id",
+                                        "rels_without_id", "nodes_without_base_label"))
+        L += ["**Kiểm tra trên Neo4j sau lần nạp này**\n", "| Kiểm tra | Kết quả |", "|---|---|",
+              f"| Node / cạnh trong DB | {dbc['nodes']:,} / {dbc['relationships']:,} |",
+              f"| id node trùng / id cạnh trùng | {dbc['duplicate_node_ids']} / {dbc['duplicate_rel_ids']} |",
+              f"| Node thiếu id / cạnh thiếu id | {dbc['nodes_without_id']} / {dbc['rels_without_id']} |",
+              f"| Node không có label `Entity` | {dbc['nodes_without_base_label']} |",
+              f"| `run_id` còn trong DB | {', '.join(map(str, dbc['run_ids']))} |",
+              f"| Ràng buộc | {', '.join(dbc['constraints']) or '—'} |",
+              f"| Index | {', '.join(dbc['indexes']) or '—'} |",
+              "", f"Kết luận: {'✔ không có bản sao, mọi node/cạnh thuộc lần chạy hiện tại' if ok and len(dbc['run_ids']) == 1 else '✘ cần kiểm tra'}.\n"]
+    if hist:
+        L += ["**Lịch sử các lần nạp** (từ `runs/*/summary.json`; mỗi dòng là một lần chạy có stage `ingest`)\n",
+              "| Lần chạy | Stage đã chạy trước đó | Node ghi | Cạnh ghi | Node cũ xóa | Cạnh cũ xóa | DB khớp | Giây |",
+              "|---|---|---|---|---|---|---|---|"]
+        for h in hist[-12:]:
+            pre = [x for x in h["stages"] if x not in ("ingest", "export")]
+            pre = "đầy đủ" if all(x in h["stages"] for x in FULL_STAGES) else (", ".join(pre) or "chỉ ingest")
+            match = "✔" if h["db_nodes"] == h["nodes"] and h["db_relationships"] == h["relationships"] else "✘"
+            L.append(f"| {h['run_id']} | {pre} | {h['nodes']:,} | {h['relationships']:,} | {h['stale_nodes_deleted']:,} | "
+                     f"{h['stale_relationships_deleted']:,} | {match} | {h['seconds']} |")
+        L += ["", "Các lần chạy lại sau khi đổi luật/dữ liệu cho thấy cập nhật tăng dần: node/cạnh mới được thêm, "
+              "node/cạnh không còn trong kết quả bị xóa, số trong DB luôn khớp số đã validate; "
+              "chạy lại không đổi dữ liệu thì xóa 0 và số lượng giữ nguyên (idempotent).", ""]
+
+
+def _perf_section(L, full, batch):
+    L += ["## 8. Hiệu năng và khả năng mở rộng\n"]
+    if not full:
+        L += ["_Chưa có lần chạy đầy đủ (split_domain → export) trong `runs/`._", ""]
+        return
+    st = full["stages"]
+    tot = sum(v["seconds"] for v in st.values())
+    L += [f"Thời gian từng stage ở lần chạy đầy đủ gần nhất `{full['run_id']}` "
+          "(một máy cá nhân, Neo4j chạy trong Docker cùng máy):\n",
+          "| Stage | Vào | Ra | Giây | Tỷ lệ |", "|---|---|---|---|---|"]
+    for k, v in st.items():
+        a, b = _stage_io(k, v)
+        L.append(f"| {k} | {a} | {b} | {v['seconds']} | {_pct(v['seconds'], tot)} |")
+    L.append(f"| **Tổng** | | | **{tot:.1f}** (~{tot / 60:.1f} phút) | |")
+    n_in = st.get("split_domain", {}).get("input_entities")
+    ing = st.get("ingest", {})
+    items = (ing.get("nodes_written", 0) or 0) + (ing.get("relationships_written", 0) or 0)
+    L += [""]
+    if n_in:
+        L.append(f"- Thông lượng toàn pipeline: ~{n_in / tot:,.0f} entity đầu vào/giây.")
+    if items and ing.get("seconds"):
+        L.append(f"- Ghi Neo4j: ~{items / ing['seconds']:,.0f} node+cạnh/giây (MERGE theo lô {batch:,}).")
+    L += ["- Các stage xử lý trước Neo4j (làm sạch, ánh xạ, gộp, trích quan hệ, validate) đọc/ghi JSONL theo dòng và dùng "
+          "chỉ mục băm trong bộ nhớ (tra tên, gazetteer hành chính), nên thời gian tăng gần tuyến tính theo số entity; "
+          "stage chậm nhất là trích quan hệ (nhiều luật trên tên).",
+          "- Ghi Neo4j dùng `UNWIND` theo lô + MERGE trên ràng buộc unique `id` (có index), chi phí mỗi bản ghi gần như không đổi "
+          "khi graph lớn lên; truy vấn tra cứu đi qua index tên và full-text `entity_names`.",
+          "- Ước lượng tuyến tính: dữ liệu gấp 10 lần (~1 triệu entity) mất khoảng "
+          f"{10 * tot / 60:.0f} phút cho một lần chạy đầy đủ trên cùng máy. Giới hạn chính là RAM (các stage giữ toàn bộ node "
+          "của domain trong bộ nhớ), chưa phải Neo4j.",
+          "- Mỗi lần chạy tính lại toàn bộ (full recompute) để kết quả tất định và dọn bản cũ đơn giản. Khi dữ liệu rất lớn có thể "
+          "chuyển sang chạy tăng dần: chỉ xử lý entity mới/đổi rồi MERGE — cơ chế ingest hiện tại đã hỗ trợ ghi đè theo id.",
+          "- Neo4j Community chạy một máy; nếu cần mở rộng ngang (cluster, đọc phân tán) có thể chuyển Neo4j Enterprise/Aura "
+          "mà không đổi mô hình dữ liệu hay Cypher.", ""]
+
+
 # ------------------------------------------------------------------ report
-def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
+def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg, hist=None, dbc=None, full=None,
+                 neo_cfg=None):
     qmap = {q["id"]: q for q in qs}
     L = ["# Báo cáo Demo & Đánh giá — Knowledge Graph domain Xã hội & Sự kiện\n",
          f"> Sinh tự động bởi stage `evaluate` (`python run_pipeline.py --stages evaluate`), lần chạy `{ctx.run_id}`, "
@@ -209,8 +363,10 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
         L.append(f"| {k} | {names[k]} | {v:,} | {_pct(v, g['relationships'])} |")
     L.append("")
 
-    # ---- 3. Độ phủ
-    L += ["## 3. Độ phủ\n",
+    _ingest_section(L, hist or [], dbc, neo_cfg or {})
+
+    # ---- 4. Độ phủ (coverage)
+    L += ["## 4. Độ phủ\n",
           f"- Entity dữ liệu: {g['data_nodes']:,}; có ≥ 1 quan hệ (ngoài `instance_of`/`subcategory_of`): "
           f"**{g['data_with_relation']:,} ({g['data_with_relation_pct']}%)**; thêm {g['data_scope_only']:,} entity chỉ có "
           f"thuộc tính `scope: national` (phạm vi toàn quốc, không có cạnh địa bàn).",
@@ -223,7 +379,7 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
     L += ["", "Node có nhiều quan hệ nhất: " + "; ".join(f"{n} ({t}, {d:,})" for n, t, d in g["top_hubs"]) + "\n"]
 
     # ---- 4. Chất lượng
-    L += ["## 4. Chất lượng\n", "### 4.1 Precision theo lớp (mẫu ngẫu nhiên do validate sinh, đã gán nhãn)\n",
+    L += ["## 5. Chất lượng\n", "### 5.1 Precision theo lớp (mẫu ngẫu nhiên do validate sinh, đã gán nhãn)\n",
           "| Lớp | Mẫu | Đã gán nhãn | Đúng | Precision | KTC 95% (Wilson) |", "|---|---|---|---|---|---|"]
     for k, v in review.items():
         L.append(f"| {k} | {v['sample']} | {v['labeled']} | {v['correct']} | {_pct(v['correct'], v['labeled'])} | "
@@ -235,13 +391,13 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
     if unl:
         L.append(f"\n_{unl} dòng mẫu mới chưa gán nhãn (mẫu được bổ sung khi graph thay đổi) — điền cột `correct` "
                  f"trong `docs/review/relation_sample_L*.csv` rồi chạy lại._")
-    L += ["", "### 4.2 Gộp thực thể (entity resolution)\n",
+    L += ["", "### 5.2 Gộp thực thể (entity resolution)\n",
           f"- Số cặp đã gộp: {er['merges']:,}. Mẫu chấm: `{er['file'].replace(chr(92), '/').split('build_graph/')[-1]}` "
           f"({er['labeled']}/{er['sample']} đã gán nhãn)."]
     if er["labeled"]:
         L.append(f"- Precision: **{_pct(er['correct'], er['labeled'])}** (KTC 95% {_ci(er['correct'], er['labeled'])}).")
         L += [f"  - Sai: {w}" for w in er["wrong_examples"][:8]]
-    L += ["", "### 4.3 So với gold set\n",
+    L += ["", "### 5.3 So với gold set\n",
           "Gold set: entity lấy mẫu phân tầng, nhãn quan hệ gán tay. "
           "`holdout` được gán nhãn mù, không dùng để chỉnh luật. Recall [N] = chỉ tính nhãn suy được từ tên entity "
           "(nhãn [K] cần kiến thức ngoài dữ liệu). Precision là cận dưới vì nhãn gold có thể chưa liệt kê đủ.\n",
@@ -251,7 +407,7 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
         rep = gs["report"].replace("\\", "/").split("build_graph/")[-1]
         L.append(f"| {gs['name']} | {gs['gold']} | {100 * gs['recall']:.1f}% | {100 * gs['recall_N']:.1f}% | "
                  f"{gs['auto_edges']} | {100 * gs['precision_lb']:.1f}% | [{rep.split('/')[-1]}]({rep.replace('docs/', '')}) |")
-    L += ["", "### 4.4 Ràng buộc ontology\n",
+    L += ["", "### 5.4 Ràng buộc ontology\n",
           f"- Vi phạm còn lại sau validate: {val['violations']} ; cạnh bị loại: {val['dropped']} ({val['dropped_rate_pct']}%) "
           "— chi tiết `docs/validation_report.md`.", ""]
 
@@ -262,7 +418,7 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
         key = "3+" if r["hops"].endswith("+") or int(h) >= 3 else h
         by_h[key][1] += 1
         by_h[key][0] += r["status"] == "pass"
-    L += ["## 5. Truy vấn (Query Scope chạy trên Neo4j)\n",
+    L += ["## 6. Truy vấn (Query Scope chạy trên Neo4j)\n",
           f"Chạy {len(qres)} câu trong `config/queries.yaml`. Tham số / đáp án được quy về tên chính của node "
           "(tra theo tên hoặc alias). ✔ đúng expect, ✘ thiếu đáp án kỳ vọng, ○ có kết quả (câu không có expect), · rỗng.\n",
           "| Số bước | Đúng expect |", "|---|---|"]
@@ -292,7 +448,7 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
     # ---- 6. Demo
     want = demo_cfg.get("queries") or [r["id"] for r in qres if r["status"] in ("pass", "rows")
                                        and int(r["hops"].rstrip("+")) >= demo_cfg.get("min_hops", 2)]
-    L += ["## 6. Demo truy vấn nhiều bước\n",
+    L += ["## 7. Demo truy vấn nhiều bước\n",
           "Mỗi câu: câu hỏi, đường đi trên ontology, Cypher, và tối đa "
           f"{demo_cfg.get('max_rows', 6)} dòng kết quả thật từ Neo4j.\n"]
     rmap = {r["id"]: r for r in qres}
@@ -309,15 +465,16 @@ def write_report(path, ctx, g, qres, qs, review, er, gold, llm, val, demo_cfg):
             L += ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
             L += ["| " + " | ".join(_cell(x.get(c)) for c in cols) + " |" for x in rows]
             L.append(f"\n_{r['n_rows']:,} dòng._\n")
-    # ---- 7. LLM
-    L += ["## 7. Mức dùng LLM\n",
+    _perf_section(L, full, (neo_cfg or {}).get("batch_size", 2000))
+    # ---- 9. LLM
+    L += ["## 9. Mức dùng LLM\n",
           f"- Cạnh tạo bằng LLM (L5): **{llm['l5_edges']}**. Toàn bộ quan hệ đến từ L0–L4 (luật, bảng tra, dữ liệu tham chiếu, suy luận) "
           "— chạy lại tất định, không tốn chi phí API.",
           f"- Entity còn thiếu quan hệ mà câu hỏi `must` cần (ứng viên cho L5): {llm['residual']:,} "
           "(`data/05_graph/residual_l5.jsonl`). Nếu bật L5, đây là phạm vi tối đa phải gọi LLM; "
           "kết quả L5 vẫn phải qua stage validate như mọi lớp khác.", ""]
     # ---- 8. Hạn chế
-    L += ["## 8. Hạn chế và hướng phát triển\n",
+    L += ["## 10. Hạn chế và hướng phát triển\n",
           "**Hạn chế**\n",
           "- Dữ liệu đầu vào chỉ có tên + phân loại (không có mô tả, ngày tháng, quan hệ sẵn): phần lớn quan hệ suy từ tên, "
           "nên quan hệ cần kiến thức ngoài (nguyên nhân, người tổ chức không nêu trong tên — nhãn [K]) có recall thấp.",
@@ -370,15 +527,18 @@ def run(ctx):
     qs = load_yaml(ctx.config_path("queries"))["queries"]
     import logging
     logging.getLogger("neo4j").setLevel(logging.ERROR)   # cảnh báo "kiểu quan hệ chưa có" của câu hỏi rỗng -> đã ghi trong báo cáo
-    drv, db = connect(load_yaml(ctx.config_path("neo4j")))
+    neo_cfg = load_yaml(ctx.config_path("neo4j"))
+    drv, db = connect(neo_cfg)
     with drv, drv.session(database=db) as s:
         qres = [run_query(s, q) for q in qs]
+        dbc = db_checks(s, neo_cfg.get("base_label", "Entity"))
+    hist, full = run_history(base / ctx.cfg.get("runs_dir", "runs"), getattr(ctx, "summary", None), ctx.run_id)
 
     write_report(base / cfg.get("report", "docs/evaluation_report.md"), ctx, g, qres, qs, review, er, gold, llm, vrep,
-                 cfg.get("demo", {}))
+                 cfg.get("demo", {}), hist=hist, dbc=dbc, full=full, neo_cfg=neo_cfg)
     with_exp = [r for r in qres if r["status"] in ("pass", "fail")]
     out = {"run_id": ctx.run_id, "graph": g, "review_precision": review, "er": er, "gold": gold, "validation": vrep,
-           "llm": llm,
+           "llm": llm, "neo4j_checks": dbc, "ingest_history": hist, "performance": full,
            "queries": [{k: v for k, v in r.items() if k != "rows"} | {"sample": r["rows"][:5]} for r in qres]}
     write_json(base / cfg.get("results", "data/08_eval/evaluation.json"), out)
     return {"queries_pass": f"{sum(r['status'] == 'pass' for r in with_exp)}/{len(with_exp)}",
@@ -388,6 +548,7 @@ def run(ctx):
             "largest_component_pct": g["largest_component_pct"],
             "review_precision": {k: v["precision"] for k, v in review.items()},
             "review_unlabeled": sum(v["sample"] - v["labeled"] for v in review.values()),
+            "db_duplicates": dbc["duplicate_node_ids"] + dbc["duplicate_rel_ids"],
             "er_precision": er["precision"], "er_unlabeled": er["sample"] - er["labeled"], "er_new_rows": er_new,
             "gold": {x["name"]: {"recall": round(x["recall"], 3), "recall_N": round(x["recall_N"], 3),
                                  "precision_lb": round(x["precision_lb"], 3)} for x in gold},

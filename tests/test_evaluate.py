@@ -50,3 +50,21 @@ def test_hops():
     assert hops({"path": ["A -x-> B"]}) == "1"
     assert hops({"path": ["A -x-> B", "B -y-> C"]}) == "2"
     assert hops({"path": ["A -x-> B", "B -located_in*-> C"]}) == "2+"
+
+
+def test_run_history_uses_current_run_and_latest_full(tmp_path):
+    import json
+    from kg.stages.evaluate import FULL_STAGES, run_history
+    ing = {"nodes": 3, "relationships": 2, "db_nodes": 3, "db_relationships": 2, "stale_nodes_deleted": 1,
+           "stale_relationships_deleted": 0, "seconds": 1.0}
+    old = {k: {"seconds": 1.0} for k in FULL_STAGES} | {"ingest": ing}
+    (tmp_path / "r1").mkdir()
+    (tmp_path / "r1" / "summary.json").write_text(json.dumps({"stages": old}), encoding="utf-8")
+    (tmp_path / "r2").mkdir()
+    (tmp_path / "r2" / "summary.json").write_text(json.dumps({"stages": {"stats": {"seconds": 1}}}), encoding="utf-8")
+    hist, full = run_history(tmp_path)
+    assert [h["run_id"] for h in hist] == ["r1"] and full["run_id"] == "r1"
+    cur = {"stages": {"ingest": ing | {"stale_nodes_deleted": 0}}}          # lần chạy hiện tại chỉ có ingest
+    hist, full = run_history(tmp_path, cur, "r3")
+    assert [h["run_id"] for h in hist] == ["r1", "r3"] and hist[-1]["stale_nodes_deleted"] == 0
+    assert full["run_id"] == "r1"

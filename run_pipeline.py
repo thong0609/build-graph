@@ -25,6 +25,7 @@ class Context:
         self.work = self.base_dir / cfg.get("work_dir", "data")
         self.target_domain = cfg["target_domain"]
         self.run_id = None
+        self.summary = {"stages": {}}
 
     def config_path(self, name):
         return self.base_dir / self.cfg["configs"][name]
@@ -47,6 +48,7 @@ def main():
     ctx.run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_dir = base / cfg.get("runs_dir", "runs") / ctx.run_id
     summary = {"config": args.config, "inputs": cfg["inputs"], "target_domain": ctx.target_domain, "stages": {}}
+    ctx.summary = summary   # stage sau (evaluate) đọc được kết quả các stage trước trong cùng lần chạy
 
     for name in stages:
         mod = importlib.import_module(f"kg.stages.{name}")

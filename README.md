@@ -6,10 +6,10 @@ Pipeline xây dựng Knowledge Graph từ file entity. Pipeline **chạy lại �
 
 | Sản phẩm | Vị trí |
 |---|---|
-| Graph Ontology Document | [docs/ontology.md](docs/ontology.md) (sinh từ [config/ontology.yaml](config/ontology.yaml)) |
+| Graph Ontology Document | [docs/ontology.md](docs/ontology.md) (sinh từ [config/ontology.yaml](config/ontology.yaml)); mục 7: lý do chọn Neo4j và cách lưu ontology trong DB |
 | Graph Query Scope Document | [docs/query_scope.md](docs/query_scope.md) (sinh từ [config/queries.yaml](config/queries.yaml)) |
 | Graph Ingestion Source Code (Docker) | `kg/`, `run_pipeline.py`, `Dockerfile`, `docker-compose.yml` |
-| Exported Graph Data (JSON) | `data/07_export/graph.json`, sinh bởi stage `export` (≈ 87 MB, không đưa vào git) |
+| Exported Graph Data (JSON) | `data/07_export/graph.json` + bản nén `graph.json.gz` (≈ 87 MB / 13 MB), sinh bởi stage `export`; không đưa vào git, bản nén đính kèm ở mục Releases của repo |
 | Demo & Evaluation Report | [docs/evaluation_report.md](docs/evaluation_report.md) |
 
 ## Dữ liệu đầu vào
@@ -82,8 +82,8 @@ Sau khi sửa ontology/mapping, kiểm tra nhất quán: `python -m kg.ontology`
 | `ontology_doc` | `ontology.yaml` + `03_nodes` → `docs/ontology.md` | Sinh Graph Ontology Document (không sửa tay) |
 | `query_scope` | `queries.yaml` + `ontology.yaml` + `03_nodes` + gold set → `docs/query_scope.md` | Lint câu hỏi theo ontology và dữ liệu (dừng nếu lỗi), sinh Graph Query Scope Document và bảng ưu tiên quan hệ cho bước 4 |
 | `ingest` | `06_validated` → Neo4j | Ghi graph: ràng buộc unique `(:Entity {id})`, index tên + full-text `entity_names` (name, aliases). `MERGE` theo id nên chạy lại không sinh bản sao; `SET` ghi đè thuộc tính và label cho khớp lần chạy mới; `prune_stale` xóa node/cạnh không còn trong output (entity bị xóa/gộp). Label = `:Entity` + node_type + subtype, kiểu quan hệ = tên ontology viết HOA. Cuối stage đối chiếu số node/cạnh trong DB với output |
-| `export` | Neo4j → `data/07_export/graph.json` | Đọc lại toàn bộ graph **từ Neo4j** (node, label, relationship, thuộc tính) và ghi JSON kèm `meta` (số lượng theo label/kiểu). Dừng nếu số lượng lệch với `06_validated` |
-| `evaluate` | `06_validated` + Neo4j + `queries.yaml` + gold set + nhãn review → `docs/evaluation_report.md`, `data/08_eval/evaluation.json`, `docs/gold/*relation_eval.md`, `docs/review/er_sample.csv` | **Demo & Evaluation Report**: chạy mọi câu hỏi Query Scope trên Neo4j (đúng expect theo số bước 1/2/3+, kết quả mẫu của câu nhiều bước), độ phủ (% entity có quan hệ, bậc, thành phần liên thông), precision từng lớp (KTC Wilson), precision gộp thực thể (mẫu `er_sample.csv`, nhãn giữ qua các lần chạy), recall/precision so với gold và holdout, vi phạm ontology, mức dùng LLM |
+| `export` | Neo4j → `data/07_export/graph.json` | Đọc lại toàn bộ graph **từ Neo4j** (node, label, relationship, thuộc tính) và ghi JSON kèm `meta` (số lượng theo label/kiểu). Dừng nếu số lượng lệch với `06_validated`. `export.gzip: true` ghi thêm `graph.json.gz` |
+| `evaluate` | `06_validated` + Neo4j + `queries.yaml` + gold set + nhãn review → `docs/evaluation_report.md`, `data/08_eval/evaluation.json`, `docs/gold/*relation_eval.md`, `docs/review/er_sample.csv` | **Demo & Evaluation Report**: chạy mọi câu hỏi Query Scope trên Neo4j (đúng expect theo số bước 1/2/3+, kết quả mẫu của câu nhiều bước), độ phủ (% entity có quan hệ, bậc, thành phần liên thông), precision từng lớp (KTC Wilson), precision gộp thực thể (mẫu `er_sample.csv`, nhãn giữ qua các lần chạy), recall/precision so với gold và holdout, vi phạm ontology, kiểm tra Neo4j sau ingest (id trùng, lịch sử nạp từ `runs/`), thời gian từng stage và khả năng mở rộng, mức dùng LLM |
 
 ## Công cụ
 

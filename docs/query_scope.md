@@ -1,6 +1,6 @@
 # Graph Query Scope Document — SOCIETY
 
-> Sinh tự động từ `config/queries.yaml` (v0.1) ngày 2026-12-08, đối chiếu ontology v0.3 và dữ liệu sau `map_nodes`. **Không sửa tay** — sửa YAML rồi chạy `python run_pipeline.py --stages query_scope`.
+> Sinh tự động từ `config/queries.yaml` (v0.1) ngày 2026-12-09, đối chiếu ontology v0.3 và dữ liệu sau `map_nodes`. **Không sửa tay** — sửa YAML rồi chạy `python run_pipeline.py --stages query_scope`.
 
 ## 1. Tổng quan
 
