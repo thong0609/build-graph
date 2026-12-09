@@ -242,8 +242,9 @@ relations:
              "Miếu": ReligiousSite, "Phủ": ReligiousSite, "Nhà thờ": ReligiousSite, "Thánh thất": ReligiousSite,
              "Thánh địa": HistoricSite, "Lăng": HistoricSite, "Tháp": HistoricSite, "Thành cổ": HistoricSite, "Khu di tích": HistoricSite }
     natural_features: ["Sông", "Hồ", "Núi", "Vịnh", "Đèo", "Đảo", "Quần đảo", "Biển", "Suối", "Thác", "Hang", "Động", "Cửa biển", "Đầm", "Phá"]
-    # từ chỉ tính là tên địa danh khi viết hoa ("môi trường biển Formosa" không phải "Biển Formosa")
-    natural_features_capital_only: ["Biển"]
+    # từ chỉ tính là tên địa danh khi viết hoa ("môi trường biển Formosa" không phải "Biển Formosa";
+    # "phát động Phong trào" không phải "Động Phong")
+    natural_features_capital_only: ["Biển", "Động"]
     block: ["Hồ Chí Minh", "Chí Minh", "Phủ Chủ tịch", "Đảo Quốc", "Núi Rừng"]
     # từ đầu dễ nằm trong từ ghép / tên người ("Gia Đình", "Vũ Đình Tuấn", "Đồng Tháp", "Chính phủ", "Văn Miếu", "Bằng Lăng"):
     # chỉ nhận khi từ đứng trước KHÔNG viết hoa, và tên có >= 2 chữ hoa (trừ khi đứng ngay sau "lễ"/"hội": "Lễ hội Phủ Dầy")

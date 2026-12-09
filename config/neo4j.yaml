@@ -16,7 +16,8 @@ prune_stale: true
 
 # Index phục vụ truy vấn (tra theo tên). Full-text cho tìm theo tên + tên gọi khác.
 name_index_labels: [Organization, Facility, Project, Event, Award, Location, Category, Person]
-fulltext_index: { name: entity_names, properties: [name, aliases] }
+# analyzer standard-folding: bỏ dấu khi đánh index và khi tìm -> gõ "hai duong" vẫn ra "Tỉnh Hải Dương"
+fulltext_index: { name: entity_names, properties: [name, aliases], analyzer: standard-folding }
 
 # Export (stage export): đọc lại toàn bộ graph TỪ NEO4J, ghi JSON, đối chiếu số lượng với data/06_validated
 export:

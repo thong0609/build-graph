@@ -340,9 +340,9 @@ Quy tắc: `config/node_type_mapping.yaml`. Bảng chi tiết theo nhóm L1: `da
 ### 7.2 Ánh xạ ontology → Neo4j
 
 - **Node**: mỗi node mang 3 label `:Entity:<NodeType>:<Subtype>` (ví dụ `:Entity:Organization:GovernmentAgency`). `Entity` là label chung để đặt ràng buộc unique và full-text; NodeType/Subtype lấy đúng tên trong ontology và được kiểm tra trước khi ghi.
-- **Thuộc tính node**: `id` (khóa, ổn định giữa các lần chạy), `name`, `aliases`, `node_type`, `subtype`, `origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `run_id`, cùng thuộc tính riêng theo loại (ví dụ `year`, `is_series`, `scope`, mã đơn vị hành chính).
+- **Thuộc tính node**: `id` (khóa, ổn định giữa các lần chạy), `name`, `aliases`, `node_type`, `subtype`, `origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `name_key` / `alias_keys` (tên không dấu, chữ thường để tra khi người dùng gõ không dấu), `run_id`, cùng thuộc tính riêng theo loại (ví dụ `year`, `is_series`, `scope`, mã đơn vị hành chính).
 - **Quan hệ**: tên trong ontology viết HOA (ví dụ `part_of` → `:PART_OF`), luôn có hướng Source → Target như mục 3. Thuộc tính cạnh: `id`, `method` (L0–L5), `rule`, `confidence`, `provenance`, `evidence`, `source_entity_id`, `valid_from` / `valid_to` (nếu có), `run_id`.
-- **Ràng buộc / index**: unique `(:Entity {id})`; index `name` trên `:Organization`, `:Facility`, `:Project`, `:Event`, `:Award`, `:Location`, `:Category`, `:Person`; full-text `entity_names` trên `name`, `aliases`.
+- **Ràng buộc / index**: unique `(:Entity {id})`; index `name` trên `:Organization`, `:Facility`, `:Project`, `:Event`, `:Award`, `:Location`, `:Category`, `:Person`; index `name_key`; full-text `entity_names` trên `name`, `aliases` (analyzer `standard-folding`, tìm được cả khi gõ không dấu).
 - **Ghi dữ liệu**: `MERGE` theo `id` theo lô 2,000 bản ghi, dọn node/cạnh không còn trong lần chạy mới (`prune_stale`); chi tiết và kết quả kiểm tra ở `docs/evaluation_report.md` mục 3.
 
 Ví dụ truy vấn:

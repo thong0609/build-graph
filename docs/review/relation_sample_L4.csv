@@ -14,7 +14,6 @@ da7fbc7b3ce1,L4,derived_series,edition_of,Kỳ thi tuyển sinh lớp 10 THPT H�
 010022daa346,L4,agency_hierarchy,located_in,Công an huyện Tiểu Cần,Organization:SecurityForce,Huyện Tiểu Cần,Location:District,0.75,,,,1,
 bdb9f015dbe6,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Nghệ An,Organization:SocialOrganization,Liên hiệp các Hội KH&KT Việt Nam VUSTA,Organization:SocialOrganization,0.75,,,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Nghệ An,1,
 44935f7fed67,L4,template:people_council_session,organized_by,Kỳ họp HĐND tỉnh Yên Bái khóa XIX nhiệm kỳ 2021-2026,Event:PoliticalEvent,HĐND thành phố Yên Bái,Organization:GovernmentAgency,0.75,,,Kỳ họp HĐND tỉnh Yên Bái khóa XIX nhiệm kỳ 2021-2026,0,nên là HĐND tỉnh Yên Bái (trùng tên thành phố)
-204eefe927e2,L4,agency_hierarchy,part_of,UBND phường Tân An (Cần Thơ),Organization:GovernmentAgency,UBND quận Ninh Kiều,Organization:GovernmentAgency,0.75,,,UBND phường Tân An (Cần Thơ),1,
 97b7c3117e16,L4,within_war_years,sub_event_of,Chiến dịch Trị Thiên 1972,Event:MilitaryCampaign,Kháng chiến chống Mỹ cứu nước (1954-1975),Event:War,0.75,,,Chiến dịch Trị Thiên 1972 (1972),1,
 2580b8f323c9,L4,derived_series,edition_of,Hoa hậu Thế giới Việt Nam 2024,Event:BeautyContest,Hoa hậu Thế giới Việt Nam,Event:BeautyContest,0.75,,,Hoa hậu Thế giới Việt Nam 2024,1,
 49a1799761c4,L4,agency_hierarchy,located_in,Công an huyện Triệu Sơn,Organization:SecurityForce,Huyện Triệu Sơn,Location:District,0.75,,,,1,
@@ -41,7 +40,6 @@ e581aacb5571,L4,template:grade10_exam,organized_by,Kỳ thi tuyển sinh vào l�
 fc607b4f95cc,L4,agency_hierarchy,part_of,Chi cục Thi hành án dân sự huyện Cẩm Thủy,Organization:GovernmentAgency,Cục Thi hành án dân sự tỉnh Thanh Hóa,Organization:GovernmentAgency,0.75,,,Chi cục Thi hành án dân sự huyện Cẩm Thủy,1,
 c7d5f1511015,L4,within_war_years,sub_event_of,Trận Gạc Ma 14/3/1988 Trường Sa,Event:Battle,Chiến tranh Việt Nam - Trung Quốc tại biên giới (xung đột 1979-1989),Event:War,0.75,,,Trận Gạc Ma 14/3/1988 Trường Sa (1988),1,
 20d0c6eaa45b,L4,derived_series,edition_of,"Lễ phát động Tháng hành động phòng, chống ma túy 2024",Event:PoliticalEvent,"Lễ phát động Tháng hành động phòng, chống ma túy",Event:PoliticalEvent,0.75,,,"Lễ phát động Tháng hành động phòng, chống ma túy 2024",1,
-dbec9aa99015,L4,agency_hierarchy,located_in,Ủy ban nhân dân huyện Vĩnh Thạnh,Organization:GovernmentAgency,Huyện Vĩnh Thạnh,Location:District,0.75,,,,1,
 60335bffe7e4,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Quảng Bình,Organization:SocialOrganization,Liên hiệp các Hội KH&KT Việt Nam VUSTA,Organization:SocialOrganization,0.75,,,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Quảng Bình,1,
 19a37ce628f5,L4,template:grade10_exam,organized_by,Kỳ thi tuyển sinh lớp 10 THPT Vĩnh Phúc năm 2023,Event:Exam,Sở Giáo dục và Đào tạo tỉnh Vĩnh Phúc,Organization:GovernmentAgency,0.75,,,Kỳ thi tuyển sinh lớp 10 THPT Vĩnh Phúc năm 2023,1,
 93443af18206,L4,within_war_years,sub_event_of,"Chiến dịch Pegasus (giải vây Khe Sanh, Mỹ 1968)",Event:MilitaryCampaign,Kháng chiến chống Mỹ cứu nước (1954-1975),Event:War,0.75,,,"Chiến dịch Pegasus (giải vây Khe Sanh, Mỹ 1968) (1968)",1,
@@ -49,7 +47,6 @@ dc57f940743a,L4,derived_series,edition_of,Lễ hội Pháo hoa Quốc tế Đà 
 a4ed4d3ec1d0,L4,agency_hierarchy,located_in,Công an thành phố Thuỷ Nguyên,Organization:SecurityForce,Thành phố Thuỷ Nguyên,Location:District,0.75,,,,1,
 b17f29828938,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Đồng Nai,Organization:SocialOrganization,Liên hiệp các Hội KH&KT Việt Nam VUSTA,Organization:SocialOrganization,0.75,,,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Đồng Nai,1,
 6e032b100f4a,L4,template:grade10_exam,organized_by,Kỳ thi tuyển sinh lớp 10 THPT Quảng Ninh năm 2025,Event:Exam,Sở Giáo dục và Đào tạo tỉnh Quảng Ninh,Organization:GovernmentAgency,0.75,,,Kỳ thi tuyển sinh lớp 10 THPT Quảng Ninh năm 2025,1,
-81d1838f13f2,L4,within_war_years,sub_event_of,Trận Nước Trong - Long Thành 1975,Event:Battle,Kháng chiến chống Mỹ cứu nước (1954-1975),Event:War,0.75,,,Trận Nước Trong - Long Thành 1975 (1975),1,
 d212bea337bb,L4,derived_series,edition_of,Siêu Cúp Quốc gia 2002,Event:SportsEvent,Siêu Cúp Quốc gia,Event:SportsEvent,0.75,,,Siêu Cúp Quốc gia 2002,1,
 978cf6ad98eb,L4,agency_hierarchy,located_in,Ủy ban nhân dân huyện Tân Phú,Organization:GovernmentAgency,Huyện Tân Phú,Location:District,0.75,,,,1,
 c3650728e229,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Tuyên Quang,Organization:SocialOrganization,Liên hiệp các Hội KH&KT Việt Nam VUSTA,Organization:SocialOrganization,0.75,,,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Tuyên Quang,1,
@@ -82,7 +79,6 @@ fc87e80c0be4,L4,agency_hierarchy,part_of,UBND xã Mèo Vạc,Organization:Govern
 d211da8e0355,L4,organizer_template,located_in,Đảng bộ thành phố Hải Phòng,Organization:SocialOrganization,Thành phố Hải Phòng,Location:Province,0.75,,,,1,
 641e6e1dbd42,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Quảng Nam,Organization:SocialOrganization,Liên hiệp các Hội KH&KT Việt Nam VUSTA,Organization:SocialOrganization,0.75,,,Liên hiệp các Hội Khoa học và Kỹ thuật tỉnh Quảng Nam,1,
 fa80efa63c75,L4,template:people_council_session,organized_by,Kỳ họp HĐND tỉnh Cà Mau khóa X nhiệm kỳ 2021-2026,Event:PoliticalEvent,Hội đồng nhân dân tỉnh Cà Mau,Organization:GovernmentAgency,0.75,,,Kỳ họp HĐND tỉnh Cà Mau khóa X nhiệm kỳ 2021-2026,1,
-941ed5ecabbe,L4,agency_hierarchy,part_of,UBND xã Hà Tây (Hải Phòng),Organization:GovernmentAgency,Ủy ban nhân dân Thành phố Hải Phòng,Organization:GovernmentAgency,0.75,,,UBND xã Hà Tây (Hải Phòng),1,
 2b7814df9342,L4,within_war_years,sub_event_of,Chiến dịch giải phóng Trường Sa 1975,Event:MilitaryCampaign,Kháng chiến chống Mỹ cứu nước (1954-1975),Event:War,0.75,,,Chiến dịch giải phóng Trường Sa 1975 (1975),1,
 dd6c429cb6d5,L4,derived_series,edition_of,Kỳ thi tuyển sinh lớp 10 THPT Bà Rịa - Vũng Tàu năm 2023,Event:Exam,Kỳ thi tuyển sinh lớp 10 THPT tỉnh Bà Rịa - Vũng Tàu,Event:Exam,0.75,,,Kỳ thi tuyển sinh lớp 10 THPT Bà Rịa - Vũng Tàu năm 2023,1,
 0569da4f2c5c,L4,agency_hierarchy,located_in,Công an huyện Bù Đốp,Organization:SecurityForce,Huyện Bù Đốp,Location:District,0.75,,,,1,
@@ -99,3 +95,7 @@ d2800b357ba5,L4,agency_hierarchy,member_of,Liên hiệp các Hội Khoa học v�
 7ce56f50f508,L4,template:national_assembly_session,organized_by,Kỳ họp thứ tư Quốc hội khóa XIV,Event:PoliticalEvent,Quốc hội,Organization:GovernmentAgency,0.75,,,Kỳ họp thứ tư Quốc hội khóa XIV,1,
 4d2333446233,L4,agency_hierarchy,part_of,Công an xã Tiên Lương,Organization:SecurityForce,Công an huyện Cẩm Khê (Phú Thọ),Organization:SecurityForce,0.75,,,Công an xã Tiên Lương,1,
 e13631a783ea,L4,derived_series,edition_of,Đấu Trường Danh Vọng Mùa Đông 2022 (Liên Quân),Event:SportsEvent,Đấu Trường Danh Vọng Mùa Đông,Event:SportsEvent,0.75,,,Đấu Trường Danh Vọng Mùa Đông 2022 (Liên Quân),1,
+c4b86ed283db,L4,affected_from_sub_events,affected,Bão Trà Mi (bão số 6 năm 2024),Event:Disaster,Tỉnh Quảng Nam,Location:Province,0.75,,,2 sự kiện con,1,
+2f548f2a2e80,L4,broadcast_from_sub_events,broadcast_by,Gala Ấn tượng VTV - VTV Awards,Event:CulturalEvent,Đài Truyền Hình Việt Nam,Organization:MediaOrganization,0.75,,,Gala Ấn tượng VTV - VTV Awards 2023; Gala Ấn tượng VTV - VTV Awards 2024,1,
+608b2e6baa07,L4,derived_series,edition_of,Lễ trao Giải thưởng HCM & Nhà nước KH&CN đợt 3 (2005),Event:PoliticalEvent,Lễ trao Giải thưởng HCM & Nhà nước KH&CN đợt,Event:PoliticalEvent,0.75,,,Lễ trao Giải thưởng HCM & Nhà nước KH&CN đợt 3 (2005),1,"đúng chuỗi; tên chuỗi còn chữ ""đợt"" ở cuối"
+55f05f70bc1b,L4,agency_hierarchy,located_in,Công an huyện Châu Thành tỉnh Tây Ninh,Organization:SecurityForce,Huyện Châu Thành,Location:District,0.75,,,,1,Huyện Châu Thành thuộc Tỉnh Tây Ninh

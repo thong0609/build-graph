@@ -1,6 +1,6 @@
 # Báo cáo Demo & Đánh giá — Knowledge Graph domain Xã hội & Sự kiện
 
-> Sinh tự động bởi stage `evaluate` (`python run_pipeline.py --stages evaluate`), lần chạy `20261209_104540`, 2026-12-09 10:45. Mọi số liệu tính lại mỗi lần chạy: thêm dữ liệu → chạy lại pipeline là báo cáo cập nhật.
+> Sinh tự động bởi stage `evaluate` (`python run_pipeline.py --stages evaluate`), lần chạy `20261209_120358`, 2026-12-09 12:04. Mọi số liệu tính lại mỗi lần chạy: thêm dữ liệu → chạy lại pipeline là báo cáo cập nhật.
 
 > **Lưu ý:** precision và recall là ước lượng trên các mẫu đã gán nhãn (gold set, mẫu cạnh, mẫu gộp thực thể), cỡ mẫu nhỏ nên đọc kèm khoảng tin cậy. Không dùng LLM để trích xuất quan hệ.
 
@@ -8,8 +8,8 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Node / quan hệ trong Neo4j | 85,056 / 156,001 |
-| Entity dữ liệu có ≥ 1 quan hệ (không tính phân loại) | 67.7% (thêm phạm vi toàn quốc: 74.7%) |
+| Node / quan hệ trong Neo4j | 84,998 / 155,782 |
+| Entity dữ liệu có ≥ 1 quan hệ (không tính phân loại) | 67.6% (thêm phạm vi toàn quốc: 74.6%) |
 | Câu hỏi đúng expect | **20/21** (95.2%) |
 | Câu hỏi có kết quả (kể cả không có expect) | 24/31 |
 | Precision cạnh ước lượng cho toàn graph (theo lớp, có trọng số số cạnh mỗi lớp) | 96.9% (mẫu 500 cạnh, 488 đúng) |
@@ -25,33 +25,33 @@
 
 | Loại | Số node |
 |---|---|
-| Organization | 44,283 |
+| Organization | 44,282 |
 | Event | 26,324 |
-| Location | 5,850 |
+| Location | 5,793 |
 | Facility | 3,996 |
 | Award | 3,537 |
 | Category | 664 |
 | Project | 387 |
 | Person | 15 |
 
-Nguồn node: `data` 74,644, `derived` 10,397, `stub` 15 (`data` = entity gốc; `derived` = node do pipeline dựng: đơn vị hành chính, cơ quan cha, chuỗi sự kiện, danh mục).
+Nguồn node: `data` 74,643, `derived` 10,340, `stub` 15 (`data` = entity gốc; `derived` = node do pipeline dựng: đơn vị hành chính, cơ quan cha, chuỗi sự kiện, danh mục).
 
 **Quan hệ theo loại**
 
 | Quan hệ | Số cạnh |
 |---|---|
-| `instance_of` | 76,103 |
-| `located_in` | 44,707 |
-| `part_of` | 14,499 |
-| `held_in` | 8,670 |
+| `instance_of` | 76,102 |
+| `located_in` | 44,695 |
+| `part_of` | 14,508 |
+| `held_in` | 8,459 |
 | `edition_of` | 2,666 |
 | `received_award` | 2,510 |
-| `affected` | 2,283 |
+| `affected` | 2,281 |
 | `sub_event_of` | 1,181 |
 | `organized_by` | 967 |
 | `subcategory_of` | 638 |
 | `inaugurates` | 541 |
-| `applies_to` | 479 |
+| `applies_to` | 477 |
 | `based_at` | 232 |
 | `broadcast_by` | 122 |
 | `responds_to` | 102 |
@@ -65,11 +65,11 @@ Nguồn node: `data` 74,644, `derived` 10,397, `stub` 15 (`data` = entity gốc;
 
 | Lớp | Cách làm | Số cạnh | Tỷ lệ |
 |---|---|---|---|
-| L0 | phân loại có sẵn (taxonomy) | 76,741 | 49.2% |
-| L1 | luật trên tên | 56,261 | 36.1% |
+| L0 | phân loại có sẵn (taxonomy) | 76,740 | 49.3% |
+| L1 | luật trên tên | 56,050 | 36.0% |
 | L2 | bảng tra (kênh → đài) | 113 | 0.1% |
-| L3 | dữ liệu tham chiếu (danh mục hành chính, URL, nghị quyết) | 7,354 | 4.7% |
-| L4 | suy luận / lan truyền | 15,532 | 10.0% |
+| L3 | dữ liệu tham chiếu (danh mục hành chính, URL, nghị quyết) | 7,338 | 4.7% |
+| L4 | suy luận / lan truyền | 15,541 | 10.0% |
 | L5 | LLM | 0 | 0.0% |
 
 ## 3. Nạp dữ liệu vào Neo4j (ingest)
@@ -93,13 +93,13 @@ python run_pipeline.py --input new_data.jsonl                # thêm file dữ l
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Node / cạnh trong DB | 85,056 / 156,001 |
+| Node / cạnh trong DB | 84,998 / 155,782 |
 | id node trùng / id cạnh trùng | 0 / 0 |
 | Node thiếu id / cạnh thiếu id | 0 / 0 |
 | Node không có label `Entity` | 0 |
-| `run_id` còn trong DB | 20261209_103942 |
+| `run_id` còn trong DB | 20261209_115153 |
 | Ràng buộc | entity_id |
-| Index | award_name (RANGE), category_name (RANGE), entity_id (RANGE), entity_names (FULLTEXT), event_name (RANGE), facility_name (RANGE), location_name (RANGE), organization_name (RANGE), person_name (RANGE), project_name (RANGE) |
+| Index | award_name (RANGE), category_name (RANGE), entity_id (RANGE), entity_name_key (RANGE), entity_names (FULLTEXT), event_name (RANGE), facility_name (RANGE), location_name (RANGE), organization_name (RANGE), person_name (RANGE), project_name (RANGE) |
 
 Kết luận: ✔ không có bản sao, mọi node/cạnh thuộc lần chạy hiện tại.
 
@@ -107,9 +107,6 @@ Kết luận: ✔ không có bản sao, mọi node/cạnh thuộc lần chạy h
 
 | Lần chạy | Stage đã chạy trước đó | Node ghi | Cạnh ghi | Node cũ xóa | Cạnh cũ xóa | DB khớp | Giây |
 |---|---|---|---|---|---|---|---|
-| 20261207_140919 | chỉ ingest | 85,090 | 156,033 | 0 | 0 | ✔ | 60.9 |
-| 20261207_141357 | extract_relations, validate, query_scope | 85,110 | 156,283 | 32 | 104 | ✔ | 65.3 |
-| 20261207_150113 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,263 | 28 | 69 | ✔ | 65.6 |
 | 20261207_150909 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 155,875 | 0 | 559 | ✔ | 63.2 |
 | 20261207_151801 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 155,876 | 0 | 0 | ✔ | 64.0 |
 | 20261207_152518 | extract_relations, validate, stats, ontology_doc, query_scope | 85,090 | 156,097 | 0 | 171 | ✔ | 65.7 |
@@ -119,23 +116,26 @@ Kết luận: ✔ không có bản sao, mọi node/cạnh thuộc lần chạy h
 | 20261207_194137 | extract_relations, validate, stats, ontology_doc, query_scope | 85,056 | 156,001 | 58 | 112 | ✔ | 56.2 |
 | 20261208_070156 | đầy đủ | 85,056 | 156,001 | 0 | 0 | ✔ | 35.6 |
 | 20261209_103942 | đầy đủ | 85,056 | 156,001 | 0 | 0 | ✔ | 45.0 |
+| 20261209_114026 | đầy đủ | 84,991 | 154,352 | 68 | 1,805 | ✔ | 54.8 |
+| 20261209_114634 | đầy đủ | 85,013 | 155,785 | 2 | 133 | ✔ | 38.5 |
+| 20261209_115153 | đầy đủ | 84,998 | 155,782 | 16 | 113 | ✔ | 53.1 |
 
 Các lần chạy lại sau khi đổi luật/dữ liệu cho thấy cập nhật tăng dần: node/cạnh mới được thêm, node/cạnh không còn trong kết quả bị xóa, số trong DB luôn khớp số đã validate; chạy lại không đổi dữ liệu thì xóa 0 và số lượng giữ nguyên (idempotent).
 
 ## 4. Độ phủ
 
-- Entity dữ liệu: 74,644; có ≥ 1 quan hệ (ngoài `instance_of`/`subcategory_of`): **50,561 (67.7%)**; thêm 5,212 entity chỉ có thuộc tính `scope: national` (phạm vi toàn quốc, không có cạnh địa bàn).
-- Bậc trung bình (mọi node): 1.86; trên node có quan hệ: 2.63 (trung vị 1).
-- Thành phần liên thông (không tính quan hệ phân loại): 1,819; thành phần lớn nhất 54,807 node (64.4% graph). Node cô lập: 24,747.
+- Entity dữ liệu: 74,643; có ≥ 1 quan hệ (ngoài `instance_of`/`subcategory_of`): **50,449 (67.6%)**; thêm 5,225 entity chỉ có thuộc tính `scope: national` (phạm vi toàn quốc, không có cạnh địa bàn).
+- Bậc trung bình (mọi node): 1.86; trên node có quan hệ: 2.63 (trung vị 1.0).
+- Thành phần liên thông (không tính quan hệ phân loại): 1,839; thành phần lớn nhất 54,697 node (64.4% graph). Node cô lập: 24,858.
 
 | Loại entity | Số entity dữ liệu | Có quan hệ | Tỷ lệ |
 |---|---|---|---|
-| Award | 3,537 | 532 | 15.0% |
-| Event | 26,015 | 13,045 | 50.1% |
+| Award | 3,537 | 530 | 15.0% |
+| Event | 26,015 | 12,933 | 49.7% |
 | Facility | 3,087 | 2,601 | 84.3% |
-| Organization | 42,005 | 34,383 | 81.9% |
+| Organization | 42,004 | 34,385 | 81.9% |
 
-Node có nhiều quan hệ nhất: Thành phố Hồ Chí Minh (Location, 2,365); Thành phố Hà Nội (Location, 2,321); Danh hiệu Anh hùng Lực lượng vũ trang nhân dân (Award, 1,844); Thành phố Đà Nẵng (Location, 797); Danh hiệu Anh hùng Lao động (Award, 666); Thành phố Huế (Location, 532); Thành phố Hải Phòng (Location, 524); Tỉnh Thanh Hóa (Location, 515)
+Node có nhiều quan hệ nhất: Thành phố Hà Nội (Location, 2,372); Thành phố Hồ Chí Minh (Location, 2,366); Danh hiệu Anh hùng Lực lượng vũ trang nhân dân (Award, 1,844); Thành phố Đà Nẵng (Location, 797); Danh hiệu Anh hùng Lao động (Award, 666); Thành phố Huế (Location, 536); Thành phố Hải Phòng (Location, 524); Thành phố Cần Thơ (Location, 517)
 
 ## 5. Chất lượng
 
@@ -163,7 +163,7 @@ Ví dụ cạnh bị chấm sai:
 
 ### 5.2 Gộp thực thể (entity resolution)
 
-- Số cặp đã gộp: 3,431. Mẫu chấm: `docs/review/er_sample.csv` (60/60 đã gán nhãn).
+- Số cặp đã gộp: 3,432. Mẫu chấm: `docs/review/er_sample.csv` (60/60 đã gán nhãn).
 - Precision: **100.0%** (KTC 95% 94–100%).
 
 ### 5.3 So với gold set
@@ -191,7 +191,7 @@ Chạy 31 câu trong `config/queries.yaml`. Tham số / đáp án được quy v
 
 | Câu | Nhóm | Ưu tiên | Bước | Câu hỏi | Kết quả | Số dòng |
 |---|---|---|---|---|---|---|
-| Q01 | spatial | must | 2+ | Tỉnh X có những cơ quan, tổ chức nào (kể cả cấp huyện, xã)? | ✔ | 691 |
+| Q01 | spatial | must | 2+ | Tỉnh X có những cơ quan, tổ chức nào (kể cả cấp huyện, xã)? | ✔ | 696 |
 | Q02 | spatial | must | 2 | Tỉnh X (trước 7/2025) nay đã sáp nhập vào tỉnh nào, và những cơ quan nào của tỉnh cũ nay … | ✔ | 1 |
 | Q03 | spatial | must | 2+ | Những sự kiện nào đã diễn ra ở tỉnh X (lọc theo năm Y)? | ✔ | 2 |
 | Q04 | spatial | must | 2+ | Tỉnh X có những thiết chế văn hóa – thể thao nào (thư viện, sân vận động, công viên, bảo … | ✔ | 45 |
@@ -227,11 +227,11 @@ Chạy 31 câu trong `config/queries.yaml`. Tham số / đáp án được quy v
 
 - Q08 (·): 0 dòng. Số cạnh trên đường đi: `based_at` 232. Cần: Graph có 232 cạnh based_at (vd 8 tổ chức đặt tại Chùa Diệu Pháp) nhưng cơ sở ví dụ không có tổ chức nào nêu trong tên — tham số ví dụ chọn ở Bước 3, giữ nguyên để không thổi phồng kết quả
 - Q09 (·): 0 dòng. Số cạnh trên đường đi: `succeeded_by` 0. Cần: succeeded_by: dữ liệu chỉ có tên, không có thông tin tổ chức lại / đổi tên -> cần nguồn ngoài (Wikidata P1366, văn bản sáp nhập)
-- Q13 (·): 0 dòng. Số cạnh trên đường đi: `organized_by` 967, `part_of` 14,499. Cần: organized_by phần lớn cần tri thức ngoài (L3 Wikidata / L5)
-- Q14 (·): 0 dòng. Số cạnh trên đường đi: `held_in` 8,670, `located_in` 44,707. Cần: Chỉ 2/26k sự kiện thể thao nêu tên sân trong tên -> cần nguồn ngoài (lịch thi đấu, mô tả sự kiện)
+- Q13 (·): 0 dòng. Số cạnh trên đường đi: `organized_by` 967, `part_of` 14,508. Cần: organized_by phần lớn cần tri thức ngoài (L3 Wikidata / L5)
+- Q14 (·): 0 dòng. Số cạnh trên đường đi: `held_in` 8,459, `located_in` 44,695. Cần: Chỉ 2/26k sự kiện thể thao nêu tên sân trong tên -> cần nguồn ngoài (lịch thi đấu, mô tả sự kiện)
 - Q23 (✘): thiếu ['Formosa Hà Tĩnh']. Số cạnh trên đường đi: `caused_by` 0, `responds_to` 102. 
-- Q29 (·): 0 dòng. Số cạnh trên đường đi: `organized_by` 967, `part_of` 14,499. Cần: Mẫu truy vấn có kết quả trên graph (vd Chính phủ: 134 sự kiện, Quốc hội: 101) nhưng Bộ VHTTDL không có sự kiện organized_by nào suy được từ tên — tham số ví dụ giữ nguyên
-- Q31 (·): 0 dòng. Số cạnh trên đường đi: `held_in` 8,670, `operated_by` 69, `part_of` 14,499. Cần: Graph chưa có đường đi Event -held_in-> Facility -operated_by-> Organization (operated_by mới có 69 cạnh, chủ yếu thư viện/bảo tàng tỉnh) -> cần nguồn ngoài
+- Q29 (·): 0 dòng. Số cạnh trên đường đi: `organized_by` 967, `part_of` 14,508. Cần: Mẫu truy vấn có kết quả trên graph (vd Chính phủ: 134 sự kiện, Quốc hội: 101) nhưng Bộ VHTTDL không có sự kiện organized_by nào suy được từ tên — tham số ví dụ giữ nguyên
+- Q31 (·): 0 dòng. Số cạnh trên đường đi: `held_in` 8,459, `operated_by` 69, `part_of` 14,508. Cần: Graph chưa có đường đi Event -held_in-> Facility -operated_by-> Organization (operated_by mới có 69 cạnh, chủ yếu thư viện/bảo tàng tỉnh) -> cần nguồn ngoài
 
 ## 7. Demo truy vấn nhiều bước
 
@@ -257,7 +257,7 @@ RETURN o.subtype AS loai, o.name AS to_chuc ORDER BY loai, to_chuc
 | Collective | Huyện Hương Hóa - Khe Sanh |
 | Collective | Lực lượng vũ trang Vĩnh Linh Quảng Trị |
 
-_691 dòng._
+_696 dòng._
 
 ### Q02. Tỉnh X (trước 7/2025) nay đã sáp nhập vào tỉnh nào, và những cơ quan nào của tỉnh cũ nay thuộc tỉnh mới?
 
@@ -273,7 +273,7 @@ RETURN new.name AS tinh_moi, m.valid_from AS tu_ngay, collect(o.name) AS co_quan
 
 | tinh_moi | tu_ngay | co_quan_tinh_cu |
 |---|---|---|
-| Tỉnh Quảng Trị | 2025-07-01 | Quỹ Vì người nghèo tỉnh Quảng Bình, Sở Văn hóa, Thể thao và Du lịch tỉnh Quảng … |
+| Tỉnh Quảng Trị | 2025-07-01 | Quỹ Vì người nghèo tỉnh Quảng Bình, Cung Văn hóa Lao động tỉnh Quảng Bình, Trun… |
 
 _1 dòng._
 
@@ -503,7 +503,7 @@ RETURN collect(DISTINCT c.name) AS chien_dich, collect(DISTINCT l.name) AS dia_p
 
 | chien_dich | dia_phuong |
 |---|---|
-| Chiến dịch cứu hộ Làng Nủ (Lào Cai, bão Yagi 2024), Chiến dịch khắc phục hậu qu… | Thị xã Sông Cầu, Tỉnh Bình Định, Thành phố Thái Nguyên, Thành phố Sông Công |
+| Chiến dịch cứu hộ Làng Nủ (Lào Cai, bão Yagi 2024), Chiến dịch khắc phục hậu qu… | Thị xã Sông Cầu, Thành phố Sông Công, Tỉnh Bình Định, Thành phố Thái Nguyên |
 
 _1 dòng._
 
@@ -584,10 +584,10 @@ ORDER BY tinh, so_su_kien DESC
 
 | tinh | loai | so_su_kien |
 |---|---|---|
-| Thành phố Cần Thơ | Exhibition | 31 |
+| Thành phố Cần Thơ | Exhibition | 29 |
 | Thành phố Cần Thơ | SportsEvent | 21 |
 | Thành phố Cần Thơ | CulturalEvent | 19 |
-| Thành phố Cần Thơ | Festival | 19 |
+| Thành phố Cần Thơ | Festival | 18 |
 | Thành phố Cần Thơ | Ceremony | 12 |
 | Thành phố Cần Thơ | Exam | 11 |
 
@@ -615,36 +615,36 @@ _3 dòng._
 
 ## 8. Hiệu năng và khả năng mở rộng
 
-Thời gian từng stage ở lần chạy đầy đủ gần nhất `20261209_103942` (một máy cá nhân, Neo4j chạy trong Docker cùng máy):
+Thời gian từng stage ở lần chạy đầy đủ gần nhất `20261209_115153` (một máy cá nhân, Neo4j chạy trong Docker cùng máy):
 
 | Stage | Vào | Ra | Giây | Tỷ lệ |
 |---|---|---|---|---|
-| split_domain | 98,096 |  | 5.7 | 2.3% |
-| clean | 84,839 | 84,245 | 12.2 | 5.0% |
-| map_nodes |  | 78,075 node | 12.6 | 5.1% |
-| resolve | 78,075 | 74,644 | 21.7 | 8.8% |
-| extract_relations | 85,056 node | 156,001 cạnh | 79.1 | 32.2% |
-| validate | 156,001 cạnh | 156,001 cạnh | 8.6 | 3.5% |
-| stats |  |  | 3.2 | 1.3% |
-| ontology_doc |  |  | 2.6 | 1.1% |
-| query_scope |  |  | 1.5 | 0.6% |
-| ingest |  | 85,056 node + 156,001 cạnh | 45.0 | 18.3% |
-| export | Neo4j | 85,056 node + 156,001 cạnh (87.5 MB) | 30.1 | 12.3% |
-| evaluate |  |  | 23.2 | 9.5% |
-| **Tổng** | | | **245.5** (~4.1 phút) | |
+| split_domain | 98,096 |  | 4.9 | 1.4% |
+| clean | 84,839 | 84,245 | 10.0 | 2.8% |
+| map_nodes |  | 78,075 node | 11.1 | 3.1% |
+| resolve | 78,075 | 74,643 | 34.0 | 9.5% |
+| extract_relations | 84,998 node | 155,782 cạnh | 123.4 | 34.3% |
+| validate | 155,782 cạnh | 155,782 cạnh | 10.6 | 2.9% |
+| stats |  |  | 3.6 | 1.0% |
+| ontology_doc |  |  | 2.7 | 0.8% |
+| query_scope |  |  | 1.4 | 0.4% |
+| ingest |  | 84,998 node + 155,782 cạnh | 53.1 | 14.8% |
+| export | Neo4j | 84,998 node + 155,782 cạnh (93.4 MB) | 78.2 | 21.8% |
+| evaluate |  |  | 26.5 | 7.4% |
+| **Tổng** | | | **359.5** (~6.0 phút) | |
 
-- Thông lượng toàn pipeline: ~400 entity đầu vào/giây.
-- Ghi Neo4j: ~5,357 node+cạnh/giây (MERGE theo lô 2,000).
+- Thông lượng toàn pipeline: ~273 entity đầu vào/giây.
+- Ghi Neo4j: ~4,534 node+cạnh/giây (MERGE theo lô 2,000).
 - Các stage xử lý trước Neo4j (làm sạch, ánh xạ, gộp, trích quan hệ, validate) đọc/ghi JSONL theo dòng và dùng chỉ mục băm trong bộ nhớ (tra tên, gazetteer hành chính), nên thời gian tăng gần tuyến tính theo số entity; stage chậm nhất là trích quan hệ (nhiều luật trên tên).
 - Ghi Neo4j dùng `UNWIND` theo lô + MERGE trên ràng buộc unique `id` (có index), chi phí mỗi bản ghi gần như không đổi khi graph lớn lên; truy vấn tra cứu đi qua index tên và full-text `entity_names`.
-- Ước lượng tuyến tính: dữ liệu gấp 10 lần (~1 triệu entity) mất khoảng 41 phút cho một lần chạy đầy đủ trên cùng máy. Giới hạn chính là RAM (các stage giữ toàn bộ node của domain trong bộ nhớ), chưa phải Neo4j.
+- Ước lượng tuyến tính: dữ liệu gấp 10 lần (~1 triệu entity) mất khoảng 60 phút cho một lần chạy đầy đủ trên cùng máy. Giới hạn chính là RAM (các stage giữ toàn bộ node của domain trong bộ nhớ), chưa phải Neo4j.
 - Mỗi lần chạy tính lại toàn bộ (full recompute) để kết quả tất định và dọn bản cũ đơn giản. Khi dữ liệu rất lớn có thể chuyển sang chạy tăng dần: chỉ xử lý entity mới/đổi rồi MERGE — cơ chế ingest hiện tại đã hỗ trợ ghi đè theo id.
 - Neo4j Community chạy một máy; nếu cần mở rộng ngang (cluster, đọc phân tán) có thể chuyển Neo4j Enterprise/Aura mà không đổi mô hình dữ liệu hay Cypher.
 
 ## 9. Mức dùng LLM
 
 - Cạnh tạo bằng LLM (L5): **0**. Toàn bộ quan hệ đến từ L0–L4 (luật, bảng tra, dữ liệu tham chiếu, suy luận) — chạy lại tất định, không tốn chi phí API.
-- Entity còn thiếu quan hệ mà câu hỏi `must` cần (ứng viên cho L5): 26,651 (`data/05_graph/residual_l5.jsonl`). Nếu bật L5, đây là phạm vi tối đa phải gọi LLM; kết quả L5 vẫn phải qua stage validate như mọi lớp khác.
+- Entity còn thiếu quan hệ mà câu hỏi `must` cần (ứng viên cho L5): 26,832 (`data/05_graph/residual_l5.jsonl`). Nếu bật L5, đây là phạm vi tối đa phải gọi LLM; kết quả L5 vẫn phải qua stage validate như mọi lớp khác.
 
 ## 10. Hạn chế và hướng phát triển
 

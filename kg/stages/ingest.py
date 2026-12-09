@@ -15,6 +15,7 @@ from collections import defaultdict
 
 from kg.common import iter_records, load_yaml
 from kg.ontology import Ontology
+from kg.text import fold
 
 IDENT = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
@@ -55,6 +56,8 @@ def node_props(n, run_id):
             p[k] = v
     if n.get("source_ids"):
         p["source_ids"] = n["source_ids"]
+    p["name_key"] = fold(n["name"])
+    p["alias_keys"] = sorted({fold(a) for a in n.get("aliases") or [] if fold(a)})
     return {k: c for k, c in ((k, _clean(v)) for k, v in p.items()) if c is not None}
 
 
@@ -101,10 +104,17 @@ def run(ctx):
         for lb in cfg.get("name_index_labels", []):
             if IDENT.match(lb):
                 s.run(f"CREATE INDEX {lb.lower()}_name IF NOT EXISTS FOR (n:{lb}) ON (n.name)").consume()
+        # khóa không dấu (name_key / alias_keys) để tra tham số người dùng gõ không dấu, sai hoa thường
+        s.run(f"CREATE INDEX entity_name_key IF NOT EXISTS FOR (n:{base}) ON (n.name_key)").consume()
         ft = cfg.get("fulltext_index")
-        if ft:
+        if ft and IDENT.match(ft["name"]):
             props = ", ".join(f"n.{p}" for p in ft["properties"] if IDENT.match(p))
-            s.run(f"CREATE FULLTEXT INDEX {ft['name']} IF NOT EXISTS FOR (n:{base}) ON EACH [{props}]").consume()
+            analyzer = ft.get("analyzer", "standard-no-stop-words")
+            cur = s.run("SHOW INDEXES YIELD name, options WHERE name = $n RETURN options", n=ft["name"]).single()
+            if cur and cur["options"]["indexConfig"].get("fulltext.analyzer") != analyzer:
+                s.run(f"DROP INDEX {ft['name']}").consume()        # đổi analyzer -> dựng lại index
+            s.run(f"CREATE FULLTEXT INDEX {ft['name']} IF NOT EXISTS FOR (n:{base}) ON EACH [{props}] "
+                  "OPTIONS {indexConfig: {`fulltext.analyzer`: $a}}", a=analyzer).consume()
         s.run("CALL db.awaitIndexes(300)").consume()
 
         # ------------------------------------------------ node: gom theo bộ label (label không tham số hóa được)

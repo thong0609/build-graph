@@ -133,13 +133,14 @@ Cột "lần rà đầu" là ước lượng không thiên lệch. Cột sau s�
 2. Stage `ingest` (`kg/stages/ingest.py`, cấu hình `config/neo4j.yaml`):
    - Chỉ đọc `data/06_validated` (đã qua Bước 5). Label và kiểu quan hệ được đối chiếu ontology trước khi ghép vào Cypher.
    - Ràng buộc unique `(:Entity {id})`, index tên theo từng node type, full-text `entity_names` trên name + aliases.
+   - Mỗi node có thêm `name_key` / `alias_keys` (tên bỏ dấu, viết thường) và index `name_key`; full-text dùng analyzer `standard-folding`. Khi chạy câu hỏi, tham số được đổi về tên node theo thứ tự: khớp chính xác → khớp khóa không dấu → full-text trong đúng loại node (chỉ nhận khi kết quả đầu vượt hẳn kết quả thứ hai), nên "hai duong" hay "Tỉnh hai duong" đều ra Tỉnh Hải Dương.
    - `MERGE` theo id; `SET n = props` và gỡ label cũ nên lần chạy sau ghi đè đúng (cập nhật). `prune_stale` xóa node/cạnh không còn trong output (entity bị xóa hoặc gộp khi dữ liệu thay đổi).
    - Đối chiếu số node/cạnh trong DB với output; lệch thì dừng.
    - Đã kiểm tra: chạy lại 2 lần không sinh bản sao; node và cạnh "cũ" cài vào DB bị xóa; tên/thuộc tính/label bị sửa tay được khôi phục.
 3. `docker-compose.yml`: dịch vụ `neo4j` (có healthcheck, APOC) và `pipeline` (build từ `Dockerfile`, chạy toàn bộ pipeline gồm ingest + export).
 4. Stage `export`: đọc lại toàn bộ graph **từ Neo4j**, ghi `data/07_export/graph.json` (node + label + thuộc tính, relationship + thuộc tính, `meta`). Dừng nếu số lượng lệch với `06_validated`.
 
-Kết quả lần chạy cuối: Neo4j chứa **85,056 node / 156,001 quan hệ** (20 kiểu quan hệ, 56 tổ hợp label), khớp `06_validated`; `graph.json` ≈ 87 MB. Sau ingest, stage `evaluate` (Bước 7) chạy 31 câu Query Scope trên graph thật.
+Kết quả lần chạy cuối: Neo4j chứa **84,998 node / 155,782 quan hệ** (20 kiểu quan hệ, 56 tổ hợp label), khớp `06_validated`; `graph.json` ≈ 89 MB. Sau ingest, stage `evaluate` (Bước 7) chạy 31 câu Query Scope trên graph thật.
 
 **Đầu ra:** *Graph Ingestion Source Code* (`kg/stages/ingest.py`, `export.py`, `docker-compose.yml`) và *Exported Graph Data* (`data/07_export/graph.json`).
 

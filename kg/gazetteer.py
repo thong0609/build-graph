@@ -9,6 +9,7 @@ Cạnh L3: District/Commune cũ -located_in-> cấp trên {valid_to}; Commune m�
 """
 import csv
 import hashlib
+import unicodedata
 from collections import defaultdict
 
 from kg.common import load_yaml
@@ -52,6 +53,27 @@ def _scan(text):
         else:
             out.append((t, depth > 0))
     return out
+
+
+def _caps_checker(text, n_words):
+    """Hàm (a, b) -> True nếu chữ CUỐI của cụm token [a, b) viết hoa (hoặc là số).
+
+    Địa danh không có tiền tố phải qua kiểm tra này: "Viện Hải dương học" không nhắc tới tỉnh Hải Dương, còn
+    "lũ lụt miền Trung", "đồng bằng sông Hồng" vẫn nhận. Phần sau dấu nháy thuộc chữ trước ("Cư M'gar", "Ea H'leo").
+    Chuỗi không còn chữ hoa (đã chuẩn hóa chữ thường trước khi gọi) thì không kiểm tra."""
+    import re
+    t = unicodedata.normalize("NFC", text or "")
+    ms = list(re.finditer(r"\w+", t))
+    if len(ms) != n_words or t == t.lower():
+        return lambda a, b: True
+    ok = []
+    for i, m in enumerate(ms):
+        w = m.group(0)
+        if i and m.start() > 0 and t[m.start() - 1] in "'’" and ms[i - 1].end() == m.start() - 1:
+            ok.append(ok[-1])
+        else:
+            ok.append(w[:1].isupper() or w[:1].isdigit())
+    return lambda a, b: ok[b - 1]
 
 
 def _segments(text):
@@ -237,6 +259,7 @@ class Gazetteer:
         words = [t for t, _ in toks]
         segs = _segments(text)
         one_seg = (lambda a, b: segs[a] == segs[b - 1]) if len(segs) == len(words) else (lambda a, b: True)
+        capitalized = _caps_checker(text, len(words))
         n, i, out = len(words), 0, []
         while i < n:
             hit = False
@@ -274,6 +297,8 @@ class Gazetteer:
                         self.units[u]["level"] == "Province" for u in cands):
                     continue
                 if any(w.isdigit() for w in key):
+                    continue
+                if not capitalized(i, i + k):
                     continue
                 if (key in self.prefix_only and not toks[i][1]) or                         (key in self.ambiguous and not (toks[i][1] or i + k == n)):
                     # bỏ qua cả cụm, không thử cụm ngắn hơn bên trong ("Điện Biên" trong "Điện Biên Phủ")
@@ -359,6 +384,7 @@ class Gazetteer:
         if admin_ctx and not any(self.level(u) == "Commune" for u in conf):
             words = [self.variants.get(t, t) for t, _ in _scan(text)]
             segs = _segments(text)
+            capitalized = _caps_checker(text, len(words))
             used = set()
             for m in all_ms:
                 used.update(range(m[0], m[1]))
@@ -368,7 +394,7 @@ class Gazetteer:
                     if any(j in used for j in range(i, i + k)) or (len(segs) == len(words) and segs[i] != segs[i + k - 1]):
                         continue
                     key = tuple(words[i:i + k])
-                    if any(w.isdigit() for w in key):
+                    if any(w.isdigit() for w in key) or not capitalized(i, i + k):
                         continue
                     lv_ok = ("District",) if k == 1 else ("District", "Commune")
                     cands = [u for u in self.index.get(key, ()) if self.level(u) in lv_ok

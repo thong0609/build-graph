@@ -64,14 +64,17 @@ def _storage_section(w, ctx, onto):
     w(f"- **Node**: mỗi node mang 3 label `:{base}:<NodeType>:<Subtype>` (ví dụ `:{lab}`). `{base}` là label chung "
       "để đặt ràng buộc unique và full-text; NodeType/Subtype lấy đúng tên trong ontology và được kiểm tra trước khi ghi.")
     w("- **Thuộc tính node**: `id` (khóa, ổn định giữa các lần chạy), `name`, `aliases`, `node_type`, `subtype`, "
-      "`origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `run_id`, cùng thuộc tính riêng theo loại "
+      "`origin` (`data` | `derived`), `source_ids` (id entity gốc đã gộp), `name_key` / `alias_keys` (tên không dấu, "
+      "chữ thường để tra khi người dùng gõ không dấu), `run_id`, cùng thuộc tính riêng theo loại "
       "(ví dụ `year`, `is_series`, `scope`, mã đơn vị hành chính).")
     w(f"- **Quan hệ**: tên trong ontology viết HOA (ví dụ `{r0}` → `:{r0.upper()}`), luôn có hướng Source → Target như mục 3. "
       "Thuộc tính cạnh: `id`, `method` (L0–L5), `rule`, `confidence`, `provenance`, `evidence`, `source_entity_id`, "
       "`valid_from` / `valid_to` (nếu có), `run_id`.")
     w(f"- **Ràng buộc / index**: unique `(:{base} {{id}})`; index `name` trên "
       + ", ".join(f"`:{x}`" for x in neo.get("name_index_labels", []))
+      + "; index `name_key`"
       + (f"; full-text `{neo['fulltext_index']['name']}` trên " + ", ".join(f"`{p}`" for p in neo['fulltext_index']['properties'])
+         + f" (analyzer `{neo['fulltext_index'].get('analyzer', 'standard-no-stop-words')}`, tìm được cả khi gõ không dấu)"
          if neo.get("fulltext_index") else "") + ".")
     w(f"- **Ghi dữ liệu**: `MERGE` theo `id` theo lô {neo.get('batch_size', 2000):,} bản ghi, "
       f"{'dọn node/cạnh không còn trong lần chạy mới (`prune_stale`)' if neo.get('prune_stale') else 'không dọn bản cũ'}; "

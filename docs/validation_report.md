@@ -1,13 +1,13 @@
 # Báo cáo validate graph
 
-> Sinh tự động bởi stage `validate` (`python run_pipeline.py --stages validate`). Không sửa tay. Lần chạy: `20261209_103942`. Cấu hình: `config/validation.yaml`.
+> Sinh tự động bởi stage `validate` (`python run_pipeline.py --stages validate`). Không sửa tay. Lần chạy: `20261209_120358`. Cấu hình: `config/validation.yaml`.
 
 ## 1. Tổng hợp
 
 | | Vào | Ra | Loại bỏ |
 |---|---|---|---|
-| Node | 85,056 | 85,056 | 0 |
-| Relationship | 156,001 | 156,001 | 0 (0.00%) |
+| Node | 84,998 | 84,998 | 0 |
+| Relationship | 155,782 | 155,782 | 0 (0.00%) |
 
 ## 2. Vi phạm theo loại kiểm tra
 
@@ -41,18 +41,18 @@ Chi tiết từng vi phạm: `data/06_validated/violations.jsonl`.
 
 | Relationship | Vào | Ra |
 |---|---|---|
-| `instance_of` | 76,103 | 76,103 |
-| `located_in` | 44,707 | 44,707 |
-| `part_of` | 14,499 | 14,499 |
-| `held_in` | 8,670 | 8,670 |
+| `instance_of` | 76,102 | 76,102 |
+| `located_in` | 44,695 | 44,695 |
+| `part_of` | 14,508 | 14,508 |
+| `held_in` | 8,459 | 8,459 |
 | `edition_of` | 2,666 | 2,666 |
 | `received_award` | 2,510 | 2,510 |
-| `affected` | 2,283 | 2,283 |
+| `affected` | 2,281 | 2,281 |
 | `sub_event_of` | 1,181 | 1,181 |
 | `organized_by` | 967 | 967 |
 | `subcategory_of` | 638 | 638 |
 | `inaugurates` | 541 | 541 |
-| `applies_to` | 479 | 479 |
+| `applies_to` | 477 | 477 |
 | `based_at` | 232 | 232 |
 | `broadcast_by` | 122 | 122 |
 | `responds_to` | 102 | 102 |
@@ -118,4 +118,4 @@ Mẫu: `docs/review/relation_sample_<lớp>.csv`, 100 cạnh mỗi lớp, chia �
 
 **L3** theo relationship: `located_in` 71/71, `merged_into` 29/29
 
-**L4** theo relationship: `edition_of` 18/18, `located_in` 18/18, `member_of` 18/18, `organized_by` 17/18, `part_of` 13/13, `sub_event_of` 15/15
+**L4** theo relationship: `affected` 1/1, `broadcast_by` 1/1, `edition_of` 19/19, `located_in` 18/18, `member_of` 18/18, `organized_by` 17/18, `part_of` 11/11, `sub_event_of` 14/14

@@ -20,6 +20,14 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def fold(s):
+    """Khóa tìm kiếm không dấu: chữ thường, bỏ dấu tiếng Việt, đ -> d, gộp khoảng trắng, bỏ dấu câu.
+    "Tỉnh Hải Dương" -> "tinh hai duong"; "TP.HCM" -> "tp hcm"."""
+    s = unicodedata.normalize("NFD", (s or "").lower().replace("đ", "d").replace("Đ", "d"))
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return " ".join(_TOKEN.findall(s))
+
+
 def tokens(s):
     return _TOKEN.findall(norm(s))
 
